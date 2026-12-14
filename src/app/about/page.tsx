@@ -18,8 +18,9 @@ export default function AboutPage() {
     <>
       <main className="relative bg-night text-glow">
         <SiteNav tone="dark" />
-        <section className="mx-auto w-full max-w-[1080px] px-6 pb-14 pt-24 sm:px-10 sm:pt-32">
-          <h1 className="type-display mb-6 text-[48px] font-bold sm:text-[72px]">About</h1>
+        <section className="mx-auto w-full max-w-[1080px] px-6 pb-14 pt-20 sm:px-10 sm:pt-24">
+          {/* No visible title: the TV is the page. Kept for screen readers. */}
+          <h1 className="sr-only">About Vii</h1>
           <AboutTV />
         </section>
       </main>
