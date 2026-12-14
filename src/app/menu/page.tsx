@@ -14,7 +14,7 @@ import { TRACKS } from "@/lib/tracks";
 const ITEMS = [
   { href: "/listening-room", label: "Listening Room", meta: "Audio-visual installation" },
   { href: "/gallery", label: "Gallery", meta: "Stills + fragments" },
-  { href: "/contact", label: "Contact", meta: "Where to find me" },
+  { href: "/about", label: "About", meta: "Switch on the TV + where to find me" },
 ];
 
 export default function MenuPage() {

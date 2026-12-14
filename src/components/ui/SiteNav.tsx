@@ -11,7 +11,7 @@ const PAGES = [
   { href: "/menu", label: "Home" },
   { href: "/listening-room", label: "Listening Room" },
   { href: "/gallery", label: "Gallery" },
-  { href: "/contact", label: "Contact" },
+  { href: "/about", label: "About" },
 ];
 
 /**
