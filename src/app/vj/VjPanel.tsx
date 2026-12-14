@@ -37,6 +37,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
   const setGlobal = useVJStore((s) => s.setGlobal);
 
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const audio = useVjAudioPreview();
@@ -62,18 +63,23 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
 
   async function handleSave() {
     setSaveState("saving");
+    setSaveError(null);
     try {
       const res = await fetch("/api/vj/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(params),
       });
-      if (!res.ok) throw new Error(await res.text());
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.detail || body?.error || `HTTP ${res.status}`);
+      }
       markSaved();
       setSaveState("saved");
       setTimeout(() => setSaveState((s) => (s === "saved" ? "idle" : s)), 2000);
     } catch (err) {
       console.error(err);
+      setSaveError(err instanceof Error ? err.message : String(err));
       setSaveState("error");
     }
   }
@@ -200,6 +206,12 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             </button>
           </div>
         </header>
+
+        {saveState === "error" && saveError && (
+          <p className="type-meta border-b border-paper-2/15 px-5 py-2 normal-case text-signal-red">
+            {saveError}
+          </p>
+        )}
 
         <Section title="Walls">
           {WALL_IDS.map((id) => {

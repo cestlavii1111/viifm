@@ -20,7 +20,11 @@ export async function POST(req: Request) {
     await saveVJParams(params);
   } catch (err) {
     console.error("[api/vj/save]", err);
-    return NextResponse.json({ ok: false, error: "save failed" }, { status: 500 });
+    // This page is password-gated and only Vanessa uses it, so it's safe
+    // (and much more useful) to surface the real error here instead of a
+    // generic message she'd have to come find in the Vercel dashboard logs.
+    const detail = err instanceof Error ? err.message : String(err);
+    return NextResponse.json({ ok: false, error: "save failed", detail }, { status: 500 });
   }
   return NextResponse.json({ ok: true, params });
 }

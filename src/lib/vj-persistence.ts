@@ -51,21 +51,28 @@ export async function getSavedVJParams(): Promise<VJParams> {
 export async function saveVJParams(params: VJParams): Promise<void> {
   const globalConfigId = process.env.GLOBAL_CONFIG_ID || process.env.EDGE_CONFIG_ID;
   const apiToken = process.env.VERCEL_API_TOKEN;
+  // Required only when the Global Config store lives under a Vercel Team
+  // (ours does) rather than a personal/Hobby account — otherwise the
+  // write API rejects the request. Find it under the team's Settings ->
+  // General page ("Team ID") in the Vercel dashboard.
+  const teamId = process.env.VERCEL_TEAM_ID;
 
   if (globalConfigId && apiToken) {
-    const res = await fetch(
-      `https://api.vercel.com/v1/global-config/${globalConfigId}/items`,
-      {
-        method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${apiToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          items: [{ operation: "upsert", key: GLOBAL_CONFIG_KEY, value: params }],
-        }),
-      }
+    const url = new URL(
+      `https://api.vercel.com/v1/global-config/${globalConfigId}/items`
     );
+    if (teamId) url.searchParams.set("teamId", teamId);
+
+    const res = await fetch(url, {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${apiToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        items: [{ operation: "upsert", key: GLOBAL_CONFIG_KEY, value: params }],
+      }),
+    });
     if (!res.ok) {
       const body = await res.text().catch(() => "");
       throw new Error(`Global Config write failed (${res.status}): ${body}`);
