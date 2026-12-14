@@ -43,6 +43,8 @@ uniform float uVideoAspect;
 uniform sampler2D uChannelTex;
 uniform float uChannelMix; // 0 = picture, 1 = channel card
 uniform float uFlash;      // burst of static on a channel change
+uniform sampler2D uOsdTex; // on-screen label over the picture (CH 00)
+uniform float uOsd;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -77,6 +79,8 @@ void main() {
   vec3 col = mix(staticCol, vid, uVideoMix);
   col = mix(col, texture2D(uChannelTex, uv).rgb, uChannelMix);
   col = mix(col, staticCol, uFlash);
+  vec4 osd = texture2D(uOsdTex, uv);
+  col = mix(col, osd.rgb, osd.a * uOsd);
   col *= 0.88 + 0.12 * sin(uv.y * 720.0);       // scanlines
   vec2 d = uv - 0.5;
   col *= 1.0 - dot(d, d) * 1.2;                  // tube vignette
@@ -100,12 +104,16 @@ function Screen({
   videoAspect,
   channel,
   channelTextures,
+  osdTexture,
+  osdVisible,
 }: {
   power: TVPower;
   videoTexture: THREE.Texture | null;
   videoAspect: number;
   channel: number | null;
   channelTextures: THREE.Texture[];
+  osdTexture: THREE.Texture | null;
+  osdVisible: boolean;
 }) {
   const blank = useMemo(() => new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1), []);
   const material = useMemo(
@@ -124,6 +132,8 @@ function Screen({
           uChannelTex: { value: blank },
           uChannelMix: { value: 0 },
           uFlash: { value: 0 },
+          uOsdTex: { value: blank },
+          uOsd: { value: 0 },
         },
       }),
     [blank]
@@ -137,6 +147,10 @@ function Screen({
   useEffect(() => {
     material.uniforms.uVideoAspect.value = videoAspect;
   }, [videoAspect, material]);
+
+  useEffect(() => {
+    material.uniforms.uOsdTex.value = osdTexture ?? blank;
+  }, [osdTexture, material, blank]);
 
   // Each channel change (and leaving the channels) cuts through static.
   const firstChannel = useRef(true);
@@ -165,6 +179,7 @@ function Screen({
     u.uVideoMix.value = THREE.MathUtils.damp(u.uVideoMix.value, targetMix, 10, dt);
     u.uChannelMix.value = THREE.MathUtils.damp(u.uChannelMix.value, channel === null ? 0 : 1, 14, dt);
     u.uFlash.value = Math.max(0, u.uFlash.value - dt * 5);
+    u.uOsd.value = THREE.MathUtils.damp(u.uOsd.value, osdVisible && osdTexture ? 1 : 0, 10, dt);
     if (lightRef.current) {
       // The tube lights the room in front of it, flickering with the static.
       const flicker = power === "static" && channel === null ? 0.85 + Math.random() * 0.3 : 1;
@@ -214,6 +229,9 @@ export default function RetroTV({
   videoAspect,
   channel,
   channelTextures,
+  osdTexture,
+  osdVisible,
+  channelKnob,
   pointer,
   onPointerOver,
   onPointerOut,
@@ -225,6 +243,10 @@ export default function RetroTV({
   videoAspect: number;
   channel: number | null;
   channelTextures: THREE.Texture[];
+  osdTexture: THREE.Texture | null;
+  osdVisible: boolean;
+  /** Which channel the knob points at (0 = the recording); null = not tuned. */
+  channelKnob: number | null;
   pointer: React.RefObject<{ x: number; y: number }>;
   onPointerOver: (e: ThreeEvent<PointerEvent>) => void;
   onPointerOut: (e: ThreeEvent<PointerEvent>) => void;
@@ -269,6 +291,8 @@ export default function RetroTV({
         videoAspect={videoAspect}
         channel={channel}
         channelTextures={channelTextures}
+        osdTexture={osdTexture}
+        osdVisible={osdVisible}
       />
 
       {/* control panel: channel + volume knobs, power LED, speaker slats */}
@@ -279,13 +303,11 @@ export default function RetroTV({
       <Knob
         y={0.5}
         turn={
-          channel !== null
-            ? -(channel + 1) * (Math.PI / 4)
-            : power === "video"
-              ? -Math.PI / 3
-              : power === "static"
-                ? -Math.PI / 9
-                : 0
+          channelKnob !== null
+            ? -(channelKnob + 1) * (Math.PI / 4)
+            : power === "static"
+              ? -Math.PI / 9
+              : 0
         }
       />
       <Knob y={0.08} turn={power === "video" ? Math.PI / 4 : 0} />
