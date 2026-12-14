@@ -27,11 +27,16 @@ export default function Spiral({
   replayOnView = true,
   className = "",
   label = "Vii spiral",
+  fit = "full",
 }: {
   mode?: "loop" | "signal" | "once" | "static";
   replayOnView?: boolean;
   className?: string;
   label?: string;
+  /** "full": the kit's 960x960 canvas, with its built-in empty margin.
+   *  "tight": the canvas trimmed to the spiral's own bounds, so the visible
+   *  mark is what gets centred and spaced (no stretching, same aspect). */
+  fit?: "full" | "tight";
 }) {
   const ref = useRef<SVGSVGElement>(null);
 
@@ -67,7 +72,7 @@ export default function Spiral({
   return (
     <svg
       ref={ref}
-      viewBox="0 0 960 960"
+      viewBox={fit === "tight" ? "38 185.7 810.3 662.6" : "0 0 960 960"}
       role="img"
       aria-label={label}
       className={`vii-spiral${modeClass} ${className}`}
