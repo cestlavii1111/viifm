@@ -216,3 +216,35 @@ html.room-mode body {
     transform: translateX(-50%);
   }
 }
+
+/* ---- Wire globe (components/ui/WireGlobe.tsx) ----------------------
+   Two meridians sweep across the globe, half a turn apart, so it reads
+   as a slow spin. */
+.vii-globe .vii-globe__m {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vii-globe-spin 7s ease-in-out infinite;
+}
+.vii-globe .vii-globe__m--b {
+  animation-delay: -3.5s;
+}
+@keyframes vii-globe-spin {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.02);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vii-globe .vii-globe__m {
+    animation: none;
+  }
+  .vii-globe .vii-globe__m--a {
+    transform: scaleX(0.55);
+  }
+  .vii-globe .vii-globe__m--b {
+    transform: scaleX(0.02);
+  }
+}

@@ -1,6 +1,7 @@
 import SiteNav from "@/components/ui/SiteNav";
 import SiteFooter from "@/components/ui/SiteFooter";
 import AboutTV, { type Channel } from "@/components/tv/AboutTV";
+import WireGlobe from "@/components/ui/WireGlobe";
 
 // About + contact in one, all on night: the TV (a recording of Vanessa) and
 // her links as the TV's channels. Handles are "for now" — edit them here.
@@ -19,7 +20,16 @@ export default function AboutPage() {
           {/* No visible title: the TV is the page. Kept for screen readers. */}
           <h1 className="sr-only">About Vii</h1>
           <AboutTV channels={CHANNELS} />
-          <p className="type-meta mt-10 text-center text-glow/40">Video editor + filmmaker · Los Angeles</p>
+          <p className="type-meta mt-10 text-center text-glow/45">
+            Video creative{" "}
+            {/* Roboto Mono's * sits high; nudge it to the middle of the caps, like the old + */}
+            <span aria-hidden className="relative top-[0.14em]">*</span>
+            <span className="sr-only">and</span> curator
+          </p>
+          <p className="type-meta mt-3 flex items-center justify-center gap-2 text-glow/45">
+            <WireGlobe className="h-[18px] w-[18px]" />
+            Los Angeles
+          </p>
         </section>
       </main>
       <SiteFooter tone="dark" />

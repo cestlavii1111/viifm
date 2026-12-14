@@ -20,12 +20,12 @@ function FitCamera() {
     const cam = camera as THREE.PerspectiveCamera;
     const aspect = size.width / size.height;
     const halfFov = THREE.MathUtils.degToRad(cam.fov / 2);
-    const needW = 3.3; // TV width plus a little room
-    const needH = 4.4; // includes the rabbit ears
+    const needW = 3.75; // TV width plus room for its lean
+    const needH = 3.35; // shell + pedestal + a little floor
     const zForW = needW / (2 * Math.tan(halfFov) * aspect);
     const zForH = needH / (2 * Math.tan(halfFov));
-    cam.position.set(0, 0.6, Math.max(zForW, zForH));
-    cam.lookAt(0, 0.6, 0);
+    cam.position.set(0, -0.05, Math.max(zForW, zForH));
+    cam.lookAt(0, -0.2, 0);
     cam.updateProjectionMatrix();
   }, [camera, size]);
   return null;
@@ -337,7 +337,7 @@ export default function AboutTV({ channels }: { channels: Channel[] }) {
   return (
     <div className="flex flex-col items-center">
       <div
-        className="relative h-[56dvh] min-h-[340px] w-full max-w-[1080px] touch-pan-y"
+        className="relative h-[clamp(320px,100vw,74dvh)] w-full max-w-[1200px] touch-pan-y sm:h-[72dvh] sm:min-h-[460px]"
         onPointerMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           pointer.current = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
@@ -388,7 +388,7 @@ export default function AboutTV({ channels }: { channels: Channel[] }) {
             onPointerDown={handleDown}
             onClick={handleClick}
           />
-          <ContactShadows position={[0, -1.17, 0]} opacity={0.55} scale={7} blur={2.4} far={2} />
+          <ContactShadows position={[0, -1.47, 0]} opacity={0.55} scale={7} blur={2.4} far={2} />
         </Canvas>
       </div>
 

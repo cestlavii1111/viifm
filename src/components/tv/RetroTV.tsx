@@ -8,8 +8,10 @@ import * as THREE from "three";
 export type TVPower = "off" | "static" | "video";
 
 /**
- * Stand-in retro CRT for the About page, built from primitives so the page
- * works before the real TV is modelled. When a model of Vanessa's own TV
+ * The About page's TV: an original retro-futurist set built from primitives
+ * (Vanessa likes things that look retro and futuristic at once): a soft
+ * warm-white shell, a flush smoked-glass front, one big channel dial, a
+ * round-hole speaker grid and a swivel pedestal. No antennas. When a model of Vanessa's own TV
  * exists (.glb), swap the cabinet meshes for it and keep <Screen> — the
  * screen shader is what does the power-on / static / video work.
  *
@@ -19,9 +21,9 @@ export type TVPower = "off" | "static" | "video";
 
 const SCREEN_W = 1.6;
 const SCREEN_H = 1.2;
-const SCREEN_X = -0.34;
+const SCREEN_X = -0.42;
 const SCREEN_Y = 0.06;
-const FRONT_Z = 0.85;
+const FRONT_Z = 0.95;
 
 const screenVertex = /* glsl */ `
 varying vec2 vUv;
@@ -200,25 +202,54 @@ function Screen({
 
 const SCREEN_WHITE = new THREE.Color("#cfdcf0");
 const SCREEN_BLUE = new THREE.Color("#2f72b5");
-const CABINET = "#cbbfa9"; // warm putty plastic
-const TRIM = "#1d1b1e";
+const SHELL = "#e3dfd5"; // warm white
+const SHELL_SHADE = "#d2cdc1";
+const GLASS = "#121115"; // smoked glass front
+const DARK = "#1d1b1e";
 
-function Knob({ y, turn }: { y: number; turn: number }) {
+/** Body, in scene units: the front face sits at z = FRONT_Z. */
+const BODY_W = 3.1;
+const BODY_H = 2.3;
+const BODY_D = 1.9;
+const COL_X = 0.94; // centre of the control column right of the glass
+
+function ChannelDial({ turn }: { turn: number }) {
   const ref = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
     if (ref.current) ref.current.rotation.z = THREE.MathUtils.damp(ref.current.rotation.z, turn, 8, dt);
   });
   return (
-    <group ref={ref} position={[0.93, y, FRONT_Z + 0.04]}>
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.15, 0.17, 0.09, 32]} />
-        <meshStandardMaterial color={TRIM} roughness={0.5} />
+    <group position={[COL_X, 0.42, FRONT_Z]}>
+      {/* recessed ring */}
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.005]}>
+        <cylinderGeometry args={[0.3, 0.3, 0.01, 48]} />
+        <meshStandardMaterial color={SHELL_SHADE} roughness={0.7} />
       </mesh>
-      {/* pointer notch */}
-      <mesh position={[0, 0.09, 0.05]}>
-        <boxGeometry args={[0.025, 0.09, 0.012]} />
-        <meshStandardMaterial color="#e9e3d6" roughness={0.6} />
-      </mesh>
+      <group ref={ref}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.06]}>
+          <cylinderGeometry args={[0.25, 0.25, 0.1, 48]} />
+          <meshStandardMaterial color="#ece8df" roughness={0.45} />
+        </mesh>
+        {/* indicator line */}
+        <mesh position={[0, 0.15, 0.112]}>
+          <boxGeometry args={[0.022, 0.14, 0.004]} />
+          <meshStandardMaterial color={DARK} roughness={0.5} />
+        </mesh>
+      </group>
+      {/* four tick marks: channels 00–03 */}
+      {[0, 1, 2, 3].map((i) => {
+        const a = -(i + 1) * (Math.PI / 4);
+        return (
+          <mesh
+            key={i}
+            position={[Math.sin(-a) * 0.36, Math.cos(a) * 0.36, 0.012]}
+            rotation={[0, 0, a]}
+          >
+            <boxGeometry args={[0.014, 0.05, 0.004]} />
+            <meshStandardMaterial color="#8d887e" />
+          </mesh>
+        );
+      })}
     </group>
   );
 }
@@ -245,7 +276,7 @@ export default function RetroTV({
   channelTextures: THREE.Texture[];
   osdTexture: THREE.Texture | null;
   osdVisible: boolean;
-  /** Which channel the knob points at (0 = the recording); null = not tuned. */
+  /** Which channel the dial points at (0 = the recording); null = not tuned. */
   channelKnob: number | null;
   pointer: React.RefObject<{ x: number; y: number }>;
   onPointerOver: (e: ThreeEvent<PointerEvent>) => void;
@@ -255,17 +286,18 @@ export default function RetroTV({
 }) {
   const group = useRef<THREE.Group>(null);
 
-  // Lean gently toward the pointer.
+  // Faces the camera; only a slight lean toward the pointer.
   useFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
     const p = pointer.current ?? { x: 0.5, y: 0.5 };
-    // Faces the camera; only a slight lean toward the pointer.
-    g.rotation.y = THREE.MathUtils.damp(g.rotation.y, (p.x - 0.5) * 0.18, 3, dt);
-    g.rotation.x = THREE.MathUtils.damp(g.rotation.x, (p.y - 0.5) * 0.08, 3, dt);
+    g.rotation.y = THREE.MathUtils.damp(g.rotation.y, (p.x - 0.5) * 0.16, 3, dt);
+    g.rotation.x = THREE.MathUtils.damp(g.rotation.x, (p.y - 0.5) * 0.06, 3, dt);
   });
 
   const ledOn = power !== "off" || channel !== null;
+  const dialTurn =
+    channelKnob !== null ? -(channelKnob + 1) * (Math.PI / 4) : power === "static" ? -Math.PI / 10 : 0;
 
   return (
     <group
@@ -275,16 +307,20 @@ export default function RetroTV({
       onPointerDown={onPointerDown}
       onClick={onClick}
     >
-      {/* cabinet */}
-      <RoundedBox args={[2.7, 2.0, 1.7]} radius={0.1} smoothness={4}>
-        <meshStandardMaterial color={CABINET} roughness={0.62} />
+      {/* shell */}
+      <RoundedBox args={[BODY_W, BODY_H, BODY_D]} radius={0.2} smoothness={6}>
+        <meshStandardMaterial color={SHELL} roughness={0.5} />
       </RoundedBox>
 
-      {/* screen bezel */}
-      <mesh position={[SCREEN_X, SCREEN_Y, FRONT_Z - 0.01]}>
-        <boxGeometry args={[SCREEN_W + 0.2, SCREEN_H + 0.2, 0.04]} />
-        <meshStandardMaterial color={TRIM} roughness={0.45} />
-      </mesh>
+      {/* flush smoked-glass front around the tube */}
+      <RoundedBox
+        args={[SCREEN_W + 0.26, SCREEN_H + 0.3, 0.04]}
+        radius={0.018}
+        smoothness={3}
+        position={[SCREEN_X, SCREEN_Y, FRONT_Z - 0.012]}
+      >
+        <meshStandardMaterial color={GLASS} roughness={0.14} metalness={0.25} />
+      </RoundedBox>
       <Screen
         power={power}
         videoTexture={videoTexture}
@@ -295,67 +331,42 @@ export default function RetroTV({
         osdVisible={osdVisible}
       />
 
-      {/* control panel: channel + volume knobs, power LED, speaker slats */}
-      <mesh position={[0.93, 0, FRONT_Z + 0.005]}>
-        <boxGeometry args={[0.6, 1.62, 0.01]} />
-        <meshStandardMaterial color="#b8ac96" roughness={0.7} />
-      </mesh>
-      <Knob
-        y={0.5}
-        turn={
-          channelKnob !== null
-            ? -(channelKnob + 1) * (Math.PI / 4)
-            : power === "static"
-              ? -Math.PI / 9
-              : 0
-        }
-      />
-      <Knob y={0.08} turn={power === "video" ? Math.PI / 4 : 0} />
-      <mesh position={[0.93, -0.24, FRONT_Z + 0.02]}>
-        <circleGeometry args={[0.03, 20]} />
-        <meshStandardMaterial
-          color={ledOn ? "#f6f6f1" : "#3a3836"}
-          emissive={ledOn ? "#f6f6f1" : "#000000"}
-          emissiveIntensity={ledOn ? 1.6 : 0}
-        />
-      </mesh>
-      {Array.from({ length: 6 }, (_, i) => (
-        <mesh key={i} position={[0.93, -0.42 - i * 0.075, FRONT_Z + 0.015]}>
-          <boxGeometry args={[0.42, 0.028, 0.012]} />
-          <meshStandardMaterial color={TRIM} roughness={0.6} />
+      {/* controls: channel dial, power button + light, round-hole speaker */}
+      <ChannelDial turn={dialTurn} />
+      <group position={[COL_X, -0.06, FRONT_Z]}>
+        <mesh position={[-0.12, 0, 0.02]}>
+          <boxGeometry args={[0.2, 0.09, 0.04]} />
+          <meshStandardMaterial color={DARK} roughness={0.5} />
         </mesh>
-      ))}
-
-      {/* rabbit ears */}
-      <mesh position={[0.15, 1.04, -0.2]}>
-        <sphereGeometry args={[0.16, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial color={TRIM} roughness={0.5} />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <group key={side} position={[0.15, 1.1, -0.2]} rotation={[0, 0, side * -0.52]}>
-          <mesh position={[0, 0.75, 0]}>
-            <cylinderGeometry args={[0.012, 0.018, 1.5, 8]} />
-            <meshStandardMaterial color="#9a9894" metalness={0.8} roughness={0.3} />
-          </mesh>
-          <mesh position={[0, 1.5, 0]}>
-            <sphereGeometry args={[0.03, 12, 12]} />
-            <meshStandardMaterial color="#9a9894" metalness={0.8} roughness={0.3} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* feet */}
-      {[
-        [-1.1, -0.6],
-        [1.1, -0.6],
-        [-1.1, 0.6],
-        [1.1, 0.6],
-      ].map(([x, z]) => (
-        <mesh key={`${x}${z}`} position={[x, -1.08, z]}>
-          <cylinderGeometry args={[0.06, 0.04, 0.16, 12]} />
-          <meshStandardMaterial color={TRIM} roughness={0.5} />
+        <mesh position={[0.14, 0, 0.006]}>
+          <circleGeometry args={[0.026, 24]} />
+          <meshStandardMaterial
+            color={ledOn ? "#f6f6f1" : "#7a766e"}
+            emissive={ledOn ? "#f6f6f1" : "#000000"}
+            emissiveIntensity={ledOn ? 1.6 : 0}
+          />
         </mesh>
-      ))}
+      </group>
+      {Array.from({ length: 20 }, (_, i) => {
+        const col = i % 4;
+        const row = Math.floor(i / 4);
+        return (
+          <mesh key={i} position={[COL_X - 0.21 + col * 0.14, -0.3 - row * 0.13, FRONT_Z + 0.002]}>
+            <circleGeometry args={[0.032, 20]} />
+            <meshStandardMaterial color={DARK} roughness={0.8} />
+          </mesh>
+        );
+      })}
+
+      {/* swivel pedestal */}
+      <mesh position={[0, -BODY_H / 2 - 0.13, 0]}>
+        <cylinderGeometry args={[0.3, 0.38, 0.26, 48]} />
+        <meshStandardMaterial color={SHELL_SHADE} roughness={0.55} />
+      </mesh>
+      <mesh position={[0, -BODY_H / 2 - 0.29, 0]}>
+        <cylinderGeometry args={[0.95, 0.98, 0.06, 64]} />
+        <meshStandardMaterial color={SHELL} roughness={0.5} />
+      </mesh>
     </group>
   );
 }
