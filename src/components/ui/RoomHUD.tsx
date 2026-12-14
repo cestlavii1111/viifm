@@ -180,7 +180,9 @@ export default function RoomHUD({ room }: { room: Room }) {
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.5 }}
           >
-            <p className="type-meta text-glow/50">
+            {/* normal-case: the subtitle is "vii.fm", and the name is never
+                written VII. */}
+            <p className="type-meta normal-case text-glow/50">
               {room.subtitle}
             </p>
           </motion.div>

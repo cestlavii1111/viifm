@@ -95,8 +95,12 @@ export default function SiteNav({
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.2 }}
             // Absolutely positioned so opening it never resizes the row it
-            // sits in (crucial for `inline` mode in the Room's HUD).
-            className={`absolute right-0 top-full mt-2 flex w-64 flex-col border p-2 ${panel}`}
+            // sits in (crucial for `inline` mode in the Room's HUD). Width is
+            // set by the longest item ("[Listening Room]"), which is the same
+            // on every page because every item reserves its bracket space, so
+            // the panel looks identical wherever it's opened; capped to the
+            // screen on very narrow phones.
+            className={`absolute right-0 top-full mt-2 flex w-max max-w-[calc(100vw-3rem)] flex-col border p-2 ${panel}`}
           >
             {PAGES.map((page) => {
               const active = pathname === page.href;
@@ -106,7 +110,7 @@ export default function SiteNav({
                   href={page.href}
                   onClick={() => setOpen(false)}
                   aria-current={active ? "page" : undefined}
-                  className={`type-label px-3 py-2 text-[24px] leading-tight transition ${
+                  className={`type-label whitespace-nowrap px-3 py-2 text-[24px] leading-tight transition ${
                     active
                       ? ""
                       : dark
@@ -114,7 +118,12 @@ export default function SiteNav({
                         : "opacity-50 hover:opacity-100"
                   }`}
                 >
-                  {active ? `[${page.label}]` : page.label}
+                  {/* Brackets are always laid out (invisible unless this is
+                      the current page) so no page's menu is wider than another
+                      and the labels never shift or wrap. */}
+                  <span aria-hidden className={active ? "" : "invisible"}>[</span>
+                  {page.label}
+                  <span aria-hidden className={active ? "" : "invisible"}>]</span>
                 </Link>
               );
             })}
