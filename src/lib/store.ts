@@ -3,7 +3,8 @@ import { ROOMS } from "@/lib/rooms";
 import { TRACKS } from "@/lib/tracks";
 
 interface ExperienceState {
-  /** Has the visitor clicked past the landing gate (needed to unlock audio)? */
+  /** Kept for the scenes/hooks that read it. Always true now: the Room has
+   *  no entry gate (the site's one landing page is /). */
   hasEntered: boolean;
   enter: () => void;
 
@@ -35,7 +36,7 @@ interface ExperienceState {
 }
 
 export const useExperience = create<ExperienceState>((set) => ({
-  hasEntered: false,
+  hasEntered: true,
   enter: () => set({ hasEntered: true, isPlaying: true }),
 
   roomIndex: 0,

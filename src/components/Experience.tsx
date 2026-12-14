@@ -5,10 +5,14 @@ import { useEffect, useState } from "react";
 import { useExperience } from "@/lib/store";
 import { ROOMS } from "@/lib/rooms";
 import { TRACKS } from "@/lib/tracks";
-import { useAudioEngine, useMediaSessionControls } from "@/lib/audio-engine";
+import {
+  getAudioContext,
+  primeAudioPlayback,
+  useAudioEngine,
+  useMediaSessionControls,
+} from "@/lib/audio-engine";
 import { useIdleTracker, IDLE_FADE_OUT_MS } from "@/lib/use-idle-tracker";
 import { useHideMobileChrome } from "@/lib/use-hide-mobile-chrome";
-import Landing from "@/components/ui/Landing";
 import RoomHUD from "@/components/ui/RoomHUD";
 import RoomCanvas from "@/components/RoomCanvas";
 
@@ -31,8 +35,8 @@ export default function Experience() {
 
   const room = ROOMS[roomIndex];
   const track = TRACKS[trackIndex];
-  // Always call the hook (even pre-entry) so the audio graph is ready the
-  // instant the visitor clicks "Enter" — isPlaying stays false until then.
+  // isPlaying stays false until the visitor's first gesture in the room
+  // (see the unlock effect below).
   const { analyser } = useAudioEngine(
     track?.src,
     hasEntered && isPlaying,
@@ -52,11 +56,10 @@ export default function Experience() {
       onPrev: prevTrack,
     }
   );
-  // Only watch for idleness once the visitor is actually inside the room —
-  // no reason to hide the cursor over the landing gate.
+  // hasEntered is always true now that there's no entry gate.
   useIdleTracker(hasEntered);
   // Mobile Safari's address bar/toolbar otherwise sits there permanently
-  // (see the hook) — run this from the very start (landing gate included)
+  // (see the hook) — run this from the very start (from first paint)
   // so it's already collapsed by the time the visitor enters the room.
   useHideMobileChrome();
 
@@ -68,6 +71,50 @@ export default function Experience() {
     document.documentElement.classList.add("room-mode");
     return () => {
       document.documentElement.classList.remove("room-mode");
+    };
+  }, []);
+
+  // No entry gate: the room opens straight into the installation. Visitors
+  // coming from the landing page's [Enter] already have audio unlocked and
+  // isPlaying set (see app/page.tsx). For a direct visit, browsers only
+  // allow sound after a user gesture, so:
+  // - any first pointer/touch/key gesture unlocks the AudioContext (from
+  //   inside that gesture's handler, which Safari requires), and
+  // - the first click or key starts playback, unless that click landed on
+  //   the play/pause button itself, whose own onClick will start it (doing
+  //   both would cancel out). Deciding on `click` rather than pointerup
+  //   matters: when the HUD is faded, a press can begin on the background
+  //   and end on the button, and then no click reaches the button at all.
+  useEffect(() => {
+    const unlockAudio = () => {
+      getAudioContext();
+      const t = TRACKS[useExperience.getState().trackIndex];
+      if (t?.src) primeAudioPlayback(t.src);
+    };
+    const unlockEvents = ["pointerup", "touchend", "keydown"] as const;
+    const onFirstGesture = () => {
+      unlockAudio();
+      unlockEvents.forEach((ev) => window.removeEventListener(ev, onFirstGesture, true));
+    };
+    const onFirstClick = (e: Event) => {
+      unlockAudio();
+      const target = e.target as Element | null;
+      const isTransportToggle = !!target?.closest?.(
+        'button[aria-label="Play"], button[aria-label="Pause"]'
+      );
+      const state = useExperience.getState();
+      if (!isTransportToggle && !state.isPlaying) state.setIsPlaying(true);
+      window.removeEventListener("click", onFirstClick, true);
+      window.removeEventListener("keydown", onFirstClick, true);
+    };
+    if (useExperience.getState().isPlaying) return; // arrived via [Enter]
+    unlockEvents.forEach((ev) => window.addEventListener(ev, onFirstGesture, true));
+    window.addEventListener("click", onFirstClick, true);
+    window.addEventListener("keydown", onFirstClick, true);
+    return () => {
+      unlockEvents.forEach((ev) => window.removeEventListener(ev, onFirstGesture, true));
+      window.removeEventListener("click", onFirstClick, true);
+      window.removeEventListener("keydown", onFirstClick, true);
     };
   }, []);
 
@@ -101,8 +148,6 @@ export default function Experience() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      <AnimatePresence>{!hasEntered && <Landing />}</AnimatePresence>
     </main>
   );
 }
