@@ -24,8 +24,9 @@ export default function LandingView() {
         className="mt-14 sm:mt-16"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        // Fades in once the spiral has finished drawing (~2s).
-        transition={{ duration: 0.8, delay: 2.0 }}
+        // The draw-in lasts ~2.005s (68 steps x 20.4ms + 0.612s); [Enter]
+        // starts fading in at 1.945s, as the draw-in enters its last 3%.
+        transition={{ duration: 0.8, delay: 1.945 }}
       >
         <Link
           href="/menu"
@@ -37,7 +38,7 @@ export default function LandingView() {
       <motion.p
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 0.8, delay: 2.25 }}
+        transition={{ duration: 0.8, delay: 2.195 }}
         className="type-meta mt-6 max-w-[19rem] text-balance text-center text-paper-2/70 sm:max-w-[calc(100vw-3rem)]"
       >
         For the best experience, enable your curiosity
