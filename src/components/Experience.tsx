@@ -75,8 +75,8 @@ export default function Experience() {
   }, []);
 
   // No entry gate: the room opens straight into the installation. Visitors
-  // coming from the landing page's [Enter] already have audio unlocked and
-  // isPlaying set (see app/page.tsx). For a direct visit, browsers only
+  // coming from the menu page's Listening Room link already have audio unlocked and
+  // isPlaying set (see app/menu/page.tsx). For a direct visit, browsers only
   // allow sound after a user gesture, so:
   // - any first pointer/touch/key gesture unlocks the AudioContext (from
   //   inside that gesture's handler, which Safari requires), and

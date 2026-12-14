@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 
 const PAGES = [
   { href: "/", label: "Home" },
+  { href: "/menu", label: "Menu" },
   { href: "/listening-room", label: "Listening Room" },
   { href: "/gallery", label: "Gallery" },
   { href: "/contact", label: "Contact" },
