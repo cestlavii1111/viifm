@@ -63,16 +63,32 @@ export async function saveVJParams(params: VJParams): Promise<void> {
     );
     if (teamId) url.searchParams.set("teamId", teamId);
 
-    const res = await fetch(url, {
-      method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${apiToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        items: [{ operation: "upsert", key: GLOBAL_CONFIG_KEY, value: params }],
-      }),
-    });
+    const write = (operation: "create" | "update") =>
+      fetch(url, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${apiToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          items: [{ operation, key: GLOBAL_CONFIG_KEY, value: params }],
+        }),
+      });
+
+    // "upsert" is documented but, as of this writing, 404s with "Item not
+    // found" on a key that doesn't exist yet instead of creating it — so
+    // try "update" first (the common case, once a look's been saved once)
+    // and fall back to "create" only on that specific not-found error.
+    let res = await write("update");
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      const looksMissing = res.status === 404 && /not.?found/i.test(body);
+      if (looksMissing) {
+        res = await write("create");
+      } else {
+        throw new Error(`Global Config write failed (${res.status}): ${body}`);
+      }
+    }
     if (!res.ok) {
       const body = await res.text().catch(() => "");
       throw new Error(`Global Config write failed (${res.status}): ${body}`);
