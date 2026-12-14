@@ -6,25 +6,27 @@
    keeping in mind when touching anything below:
    - Never pure #fff / #000. Grounds are paper (default) or night.
    - One accent per section, never two together.
-   - Vii Dot only at 24px and up; everything people read is Roboto Mono.
+   - Vii Dot Round only at 24px and up; everything people read is Roboto Mono.
    - Square corners, no shadows, no gradients.
    ------------------------------------------------------------------ */
 
+/* Vii Dot Round: Vii Dot with rounded dots (same corner rounding as the
+   spiral). Replaces the square Vii Dot everywhere on the site. */
 @font-face {
-  font-family: "Vii Dot";
-  src: url("/fonts/ViiDot-Regular.woff2") format("woff2");
+  font-family: "Vii Dot Round";
+  src: url("/fonts/ViiDotRound-Regular.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
-  font-family: "Vii Dot";
-  src: url("/fonts/ViiDot-Medium.woff2") format("woff2");
+  font-family: "Vii Dot Round";
+  src: url("/fonts/ViiDotRound-Medium.woff2") format("woff2");
   font-weight: 500;
   font-display: swap;
 }
 @font-face {
-  font-family: "Vii Dot";
-  src: url("/fonts/ViiDot-Bold.woff2") format("woff2");
+  font-family: "Vii Dot Round";
+  src: url("/fonts/ViiDotRound-Bold.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
@@ -57,7 +59,7 @@
   --color-signal-red: var(--signal-red);
   --color-screen-blue: var(--screen-blue);
   --color-soft-pink: var(--soft-pink);
-  --font-display: "Vii Dot", "Doto", monospace;
+  --font-display: "Vii Dot Round", "Doto", monospace;
   --font-mono: "Roboto Mono", ui-monospace, monospace;
 }
 
@@ -73,15 +75,15 @@ body {
   line-height: 1.6;
 }
 
-/* Display type. Weight decides the role: 700 = the one biggest headline on
+/* Display type (Vii Dot Round). Weight decides the role: 700 = the one biggest headline on
    a page, 500 = section titles, 400 = labels / nav / the name. Only ever
    use these at 24px+. */
 .type-display {
-  font-family: "Vii Dot", "Doto", monospace;
+  font-family: "Vii Dot Round", "Doto", monospace;
   letter-spacing: var(--track-display);
 }
 .type-label {
-  font-family: "Vii Dot", "Doto", monospace;
+  font-family: "Vii Dot Round", "Doto", monospace;
   font-weight: 400;
   letter-spacing: var(--track-label);
 }

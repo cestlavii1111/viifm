@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 // hosted via @fontsource rather than next/font/google: next/font fetches
 // from Google Fonts at build time, which fails in network environments
 // that block fonts.googleapis.com (sandboxed build proxies included).
-// Vii Dot, the display face, is self-hosted from /public/fonts and
+// Vii Dot Round, the display face, is self-hosted from /public/fonts and
 // declared in globals.css.
 import "@fontsource/roboto-mono/latin-400.css";
 import "@fontsource/roboto-mono/latin-500.css";
@@ -27,10 +27,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="antialiased">
       <head>
-        {/* Preload the two Vii Dot weights the first view uses so the
+        {/* Preload the two Vii Dot Round weights the first view uses so the
             dot-matrix titles don't flash in a fallback face. */}
-        <link rel="preload" href="/fonts/ViiDot-Regular.woff2" as="font" type="font/woff2" crossOrigin="" />
-        <link rel="preload" href="/fonts/ViiDot-Bold.woff2" as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href="/fonts/ViiDotRound-Regular.woff2" as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href="/fonts/ViiDotRound-Bold.woff2" as="font" type="font/woff2" crossOrigin="" />
       </head>
       <body className="min-h-screen bg-paper text-ink">{children}</body>
     </html>

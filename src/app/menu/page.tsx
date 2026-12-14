@@ -52,7 +52,7 @@ export default function MenuPage() {
                 >
                   {/* Brackets sit outside the label's box so showing them on
                       hover never shifts the text. */}
-                  <span className="type-display relative self-start text-[36px] font-medium leading-tight sm:text-[56px]">
+                  <span className="type-display relative w-fit text-[36px] font-medium leading-tight sm:text-[56px]">
                     <span aria-hidden className="absolute right-full opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">[</span>
                     {item.label}
                     <span aria-hidden className="absolute left-full opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">]</span>
