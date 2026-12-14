@@ -16,8 +16,8 @@ const RADIUS = 9.6;
  *
  * mode:
  * - "loop"   draw, hold, erase, every 6s (hero)
- * - "slow"   the same loop slowed down: a hypnotic centre-out ripple,
- *            10s cycle (landing page)
+ * - "signal" draws in once, then dims while a bright pulse runs from the
+ *            centre down the tail, forever (landing page)
  * - "once"   draw in and stay drawn
  * - "static" no motion (favicon-ish uses, footer)
  * prefers-reduced-motion always shows it static (handled in CSS).
@@ -28,7 +28,7 @@ export default function Spiral({
   className = "",
   label = "Vii spiral",
 }: {
-  mode?: "loop" | "slow" | "once" | "static";
+  mode?: "loop" | "signal" | "once" | "static";
   replayOnView?: boolean;
   className?: string;
   label?: string;
@@ -58,8 +58,8 @@ export default function Spiral({
   const modeClass =
     mode === "once"
       ? " vii-spiral--once"
-      : mode === "slow"
-        ? " vii-spiral--slow"
+      : mode === "signal"
+        ? " vii-spiral--signal"
         : mode === "static"
           ? " vii-spiral--static"
           : "";

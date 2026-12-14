@@ -126,14 +126,21 @@ body {
   animation: vii-spiral-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(var(--o) * 12ms);
 }
-/* Slow hypnotic loop (landing page): same draw -> hold -> erase shape as
-   the standard loop, just slowed (a speed tweak, which the kit allows).
-   40ms between draw steps instead of 12ms, so the dots visibly ripple from
-   the centre out along the tail (~2.8s), each dot easing in over 1s;
-   holds, erases centre-first, rests, and repeats every 10s. */
-.vii-spiral.vii-spiral--slow rect {
-  animation: vii-spiral-slow 10s cubic-bezier(0.2, 0.7, 0.2, 1) infinite both;
-  animation-delay: calc(var(--o) * 40ms);
+/* Signal (landing page): draws in once, centre to tail
+   (32ms between draw steps, each dot easing in over 0.8s), then the whole
+   spiral dims and a bright pulse runs from the centre down the tail, over
+   and over, like a signal through a cable. Opacity and scale only, per the
+   kit. Timeline: draw-in done by ~3s, dim 3.0-3.6s, pulse from 3.6s;
+   pulse travels 42ms per draw step and repeats every 3.78s. */
+.vii-spiral.vii-spiral--signal rect {
+  animation:
+    vii-spiral-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both,
+    vii-signal-dim 0.6s ease forwards,
+    vii-signal 3.78s linear infinite;
+  animation-delay:
+    calc(var(--o) * 32ms),
+    3000ms,
+    calc(3600ms + var(--o) * 42ms);
 }
 .vii-spiral.vii-spiral--static rect {
   animation: none;
@@ -145,12 +152,15 @@ body {
   72% { opacity: 0; transform: scale(0.3); }
   100% { opacity: 0; transform: scale(0.3); }
 }
-@keyframes vii-spiral-slow {
-  0% { opacity: 0; transform: scale(0.3); }
-  10% { opacity: 1; transform: scale(1); }
-  58% { opacity: 1; transform: scale(1); }
-  70% { opacity: 0; transform: scale(0.3); }
-  100% { opacity: 0; transform: scale(0.3); }
+@keyframes vii-signal-dim {
+  from { opacity: 1; }
+  to { opacity: 0.28; }
+}
+@keyframes vii-signal {
+  0% { opacity: 0.28; }
+  4% { opacity: 1; }
+  16% { opacity: 0.28; }
+  100% { opacity: 0.28; }
 }
 @keyframes vii-spiral-in {
   from { opacity: 0; transform: scale(0.3); }
@@ -159,7 +169,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .vii-spiral rect,
   .vii-spiral.vii-spiral--once rect,
-  .vii-spiral.vii-spiral--slow rect {
+  .vii-spiral.vii-spiral--signal rect {
     animation: none;
   }
 }

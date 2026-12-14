@@ -12,7 +12,7 @@ export default function LandingView() {
     <main className="ground-night relative flex min-h-dvh flex-col items-center justify-center gap-10 bg-night px-6 py-[max(4rem,env(safe-area-inset-bottom))] text-glow">
       {/* 400px on desktop (2x the original), a little bigger than before on
           phones (65% of the screen width). */}
-      <Spiral mode="slow" replayOnView={false} className="h-auto w-[min(65vw,400px)]" />
+      <Spiral mode="signal" replayOnView={false} className="h-auto w-[min(65vw,400px)]" />
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
