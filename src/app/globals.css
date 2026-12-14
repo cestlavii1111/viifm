@@ -129,7 +129,7 @@ body {
 /* Signal (landing page).
    1. Draw-in: centre to tail, 20ms between draw steps, each dot easing in
       over 0.6s (fully drawn in about 2s).
-   2. Hold: the spiral stays fully lit for --vii-signal-hold (45s).
+   2. Hold: the spiral stays fully lit for --vii-signal-hold (10s).
    3. Idle pulse: no separate "dim" step. Each dot starts its pulse at full
       brightness, so the first wave itself softly dims the spiral from the
       centre down the tail; after that a wide, soft pulse keeps travelling
@@ -137,7 +137,7 @@ body {
       spiral gently appears and disappears. 42ms per draw step, 3.78s cycle.
    Opacity and scale only, per the kit. */
 .vii-spiral.vii-spiral--signal {
-  --vii-signal-hold: 45s;
+  --vii-signal-hold: 10s;
 }
 .vii-spiral.vii-spiral--signal rect {
   animation:
