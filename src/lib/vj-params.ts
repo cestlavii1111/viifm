@@ -46,9 +46,17 @@ export interface VJParams {
   };
   global: {
     exposure: number;
-    bloomIntensity: number;
-    bloomThreshold: number;
-    bloomSoftness: number;
+    /** 0 = clear glass (the room's original, undiffused look) — 1 = fully
+     *  frosted glass: seams fade, color desaturates toward milky white,
+     *  the vanishing point loses contrast, and the ripple cascade spreads
+     *  into a wider, softer glow. This is the room surface's own built-in
+     *  clarity, independent of `haze` below. */
+    frostedness: number;
+    /** 0..1 — a separate, independent atmospheric glow/bloom in the air,
+     *  on top of whatever frostedness the glass itself has. Unlike
+     *  frostedness this doesn't change the walls' own look, just how much
+     *  soft light haze washes over the brightest parts of the scene. */
+    haze: number;
     vignetteDarkness: number;
   };
 }
@@ -102,9 +110,16 @@ export const DEFAULT_VJ_PARAMS: VJParams = {
   },
   global: {
     exposure: 1.0,
-    bloomIntensity: 0.22,
-    bloomThreshold: 0.92,
-    bloomSoftness: 0.2,
+    // Starts at 0 (clear) so the room's default look is unchanged from
+    // before this control existed — dialing frostedness up from here is
+    // what actually makes the room look increasingly frosted, rather than
+    // starting already partway there.
+    frostedness: 0,
+    // Roughly matches the old fixed bloom look (intensity 0.22,
+    // threshold 0.92) so the *overall* ambient glow doesn't jump when
+    // this replaces the old 3-slider bloom setup — see haze's mapping in
+    // RoomCanvas.tsx.
+    haze: 0.3,
     vignetteDarkness: 0.4,
   },
 };

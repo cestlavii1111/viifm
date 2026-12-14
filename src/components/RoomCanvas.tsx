@@ -104,25 +104,24 @@ export default function RoomCanvas({
             <SceneComponent room={room} params={vjParams} />
           </Suspense>
           <EffectComposer>
-            {/* Bloom's own soft glow/haze is what actually reads as the
-                room's "frosted glass" softness/desaturation — the walls
-                themselves render sharp and vivid; it's this pass washing a
-                soft white haze over everything that mutes and blurs the
-                color underneath. Brought down further this round (0.3375
-                -> 0.22) and the threshold raised (0.85 -> 0.92) so bloom
-                only catches genuinely bright highlights (the cascade ripple,
-                hot spots) instead of washing over the ambient wall color
-                too — that ambient wash sitting well below the old 0.85
-                threshold was still picking up enough bloom to read as a
-                frosted haze over the whole room. mipmapBlur (a wide,
-                multi-mip-level blur meant for soft cinematic glow) is
-                dropped in favor of the plain default kernel, which spreads
-                far less, so what bloom remains stays a tight highlight
-                rather than a haze across the whole surface. */}
+            {/* The room's own "frosted glass" look (seam softness, color
+                desaturation, depth contrast) is now built directly into
+                CubeRoom's shader via params.global.frostedness — see
+                frosted-glass-room.ts. This Bloom pass is purely the
+                separate "haze": an atmospheric glow in the air, layered on
+                top, independent of how frosted the glass itself is. One
+                knob (haze) drives both intensity and threshold together so
+                it reads as a single, intuitive "more/less atmosphere" dial
+                rather than two technical sliders that have to be tuned
+                against each other. mipmapBlur (a wide, multi-mip-level
+                blur meant for soft cinematic glow) is dropped in favor of
+                the plain default kernel, which spreads far less, so what
+                bloom there is stays a tight highlight rather than a haze
+                across the whole surface on its own. */}
             <Bloom
-              intensity={vjParams.global.bloomIntensity}
-              luminanceThreshold={vjParams.global.bloomThreshold}
-              luminanceSmoothing={vjParams.global.bloomSoftness}
+              intensity={vjParams.global.haze * 0.8}
+              luminanceThreshold={0.95 - vjParams.global.haze * 0.55}
+              luminanceSmoothing={0.2}
             />
             <Vignette eskil={false} offset={0.4} darkness={vjParams.global.vignetteDarkness} />
           </EffectComposer>

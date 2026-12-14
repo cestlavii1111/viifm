@@ -227,6 +227,7 @@ export default function CubeRoom({
       // increases in this same round — at 0.92 the extra saturation still
       // read a touch dim/muted rather than genuinely vivid.
       uExposure: { value: params.global.exposure },
+      uFrostedness: { value: params.global.frostedness },
     }),
     []
   );
@@ -441,6 +442,7 @@ export default function CubeRoom({
       }
       material.uniforms.uTime.value = t;
       material.uniforms.uExposure.value = params.global.exposure;
+      material.uniforms.uFrostedness.value = params.global.frostedness;
       material.uniforms.uCascadePhase.value = cascadePhase.current;
       material.uniforms.uCascadeStrength.value = cascadeStrength;
       material.uniforms.uCascadeWidth.value = cascadeWidth;

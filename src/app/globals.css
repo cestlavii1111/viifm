@@ -283,14 +283,9 @@ html.room-mode body {
    Plain <details>/<summary> popover, square corners per the kit (an
    exception is already made for range-input thumbs above — internal
    tool only, not part of the public design system doc). */
-.vj-infotip {
-  position: relative;
-  display: inline-block;
+.vj-infotip-trigger {
   margin-left: 6px;
   vertical-align: middle;
-}
-.vj-infotip summary {
-  list-style: none;
   cursor: pointer;
   width: 14px;
   height: 14px;
@@ -301,26 +296,18 @@ html.room-mode body {
   font-size: 9px;
   line-height: 1;
   color: var(--paper-2);
+  background: transparent;
 }
-.vj-infotip summary::-webkit-details-marker {
-  display: none;
-}
-.vj-infotip summary::marker {
-  content: "";
-}
-.vj-infotip[open] summary {
+.vj-infotip-trigger[aria-expanded="true"] {
   border-color: var(--screen-blue);
   color: var(--screen-blue);
 }
 .vj-infotip-body {
-  position: absolute;
+  /* Positioned via inline style (top/left, position: fixed) computed in
+     JS from the "?" button's own bounding rect — see controls.tsx. It's
+     rendered in a portal on document.body so no scrolling ancestor's
+     overflow can clip it. */
   z-index: 30;
-  top: 20px;
-  /* Opens leftward (right-aligned to the "?" icon) rather than rightward —
-     the icon usually sits well into the row, so growing right overflowed
-     past the sidebar's edge. A max-width (not a fixed width) lets it
-     shrink on the narrowest rows instead of overflowing the other way. */
-  right: 0;
   width: max-content;
   max-width: min(230px, 80vw);
   background: var(--night);

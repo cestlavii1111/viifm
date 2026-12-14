@@ -86,6 +86,11 @@ export const frostedGlassRoomFragmentShader = /* glsl */ `
   // room) is what makes the tunnel read as endless.
   uniform float uDepthScroll;
   uniform float uExposure;
+  // 0 = clear glass (unmodified look) — 1 = fully frosted: seams fade,
+  // color pulls toward milky white, the vanishing point's depth contrast
+  // flattens, and the ripple spreads into a wider, softer band — all
+  // independent of the separate post-processing "haze" bloom pass.
+  uniform float uFrostedness;
   varying vec3 vPos;
 
   float hash(vec2 p) {
@@ -140,8 +145,9 @@ export const frostedGlassRoomFragmentShader = /* glsl */ `
       wBack * uIntensityBack;
     intensity = clamp(intensity, 0.0, 1.0);
 
-    // Base surface: clean, neutral white at rest.
-    vec3 base = vec3(0.96);
+    // Base surface: clean, neutral white at rest — frosted glass sits a
+    // touch brighter/milkier even before any color washes over it.
+    vec3 base = vec3(mix(0.96, 0.99, uFrostedness));
 
     // Distance from the back wall (0, furthest from the viewer) to right
     // at the viewer (1). Driving both the paneling below and the cascade
@@ -182,6 +188,9 @@ export const frostedGlassRoomFragmentShader = /* glsl */ `
     // furthest back would lose their seams into one flat dark square well
     // before actually reaching the vanishing point.
     float panelContrast = mix(0.16, 0.06, depthN);
+    // Frosted glass loses its crisp seams almost entirely rather than just
+    // dimming them.
+    panelContrast *= mix(1.0, 0.1, uFrostedness);
     float panelShade = 1.0 + panel * panelContrast;
 
     // Ambient wash: color the whole surface carries just from how
@@ -215,6 +224,9 @@ export const frostedGlassRoomFragmentShader = /* glsl */ `
     // gently softer than the tunnel's saturated core, and the near-viewer
     // walls are most of what's actually on screen at any given moment.
     float satDepth = mix(0.9, 1.0, 1.0 - depthN);
+    // Frosted glass diffuses color rather than showing it clearly — pull
+    // saturation down toward milky white as frostedness rises.
+    satDepth *= mix(1.0, 0.3, uFrostedness);
     vec3 ambientColor = mix(vec3(1.0), peakColor, satDepth);
     vec3 color = mix(base, ambientColor, ambient);
 
@@ -242,7 +254,10 @@ export const frostedGlassRoomFragmentShader = /* glsl */ `
     float rippleFront = fract(uCascadePhase);
     float delta = depthN - rippleFront;
     delta -= floor(delta + 0.5);
-    float cascade = exp(-pow(delta / uCascadeWidth, 2.0));
+    // Frosted glass spreads light passing through it rather than showing
+    // a crisp edge — widen (soften) the ripple band as frostedness rises.
+    float effectiveCascadeWidth = uCascadeWidth * mix(1.0, 1.9, uFrostedness);
+    float cascade = exp(-pow(delta / effectiveCascadeWidth, 2.0));
     // A hard clamp here let the Gaussian's peak flatten into a plateau
     // whenever strength pushed past ~0.42 — the ripple would sit pinned at
     // full brightness across its center and then drop off abruptly at the
@@ -279,12 +294,16 @@ export const frostedGlassRoomFragmentShader = /* glsl */ `
     // end fades down into a small, dim point instead of glowing exactly as
     // bright as the walls right in front of the viewer.
     float depthDarken = mix(0.4, 1.0, smoothstep(0.0, 0.4, depthN));
+    // Frosted glass softens contrast overall — raise the near-dark floor
+    // so the vanishing point fades rather than reading as a sharp, dark
+    // point.
+    depthDarken = mix(depthDarken, mix(0.75, 1.0, smoothstep(0.0, 0.4, depthN)), uFrostedness);
     color *= depthDarken;
 
-    float wave = sin(panelRaw * 3.0 + uTime * 0.05) * 0.01;
+    float wave = sin(panelRaw * 3.0 + uTime * 0.05) * 0.01 * mix(1.0, 0.2, uFrostedness);
     color += wave;
 
-    float dither = (hash(vPos.xz * 60.0 + vPos.y * 13.0) - 0.5) * 0.012;
+    float dither = (hash(vPos.xz * 60.0 + vPos.y * 13.0) - 0.5) * 0.012 * mix(1.0, 0.35, uFrostedness);
     color += dither;
 
     // Global exposure — pulls everything back from the white clip point so

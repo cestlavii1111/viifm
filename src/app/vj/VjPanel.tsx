@@ -418,31 +418,22 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             info="Overall brightness of the whole room."
           />
           <Slider
-            label="Frosted glow (bloom intensity)"
-            value={params.global.bloomIntensity}
+            label="Frostedness"
+            value={params.global.frostedness}
             min={0}
             max={1}
             step={0.01}
-            onChange={(v) => setGlobal("bloomIntensity", v)}
-            info="This is the main 'frosted glass' control — how much soft glow/haze washes over the bright parts of the room. Higher = hazier and softer; lower = sharper and more vivid, almost glass-clear."
+            onChange={(v) => setGlobal("frostedness", v)}
+            info="How clear vs. frosted the room's own glass looks — at 0 the walls are sharp, crisp and vividly colored (clear glass); dragging toward 1 fades the seams, softens the color toward milky white, and spreads the light ripple into a wider glow (frosted glass). This changes the room's surface itself."
           />
           <Slider
-            label="Frosted glow reach (bloom threshold)"
-            value={params.global.bloomThreshold}
-            min={0.5}
-            max={1}
-            step={0.01}
-            onChange={(v) => setGlobal("bloomThreshold", v)}
-            info="How bright something needs to be before it starts glowing. Lower = more of the room picks up that frosted haze; higher = only the very brightest spots (like the ripple) do."
-          />
-          <Slider
-            label="Haze softness"
-            value={params.global.bloomSoftness}
+            label="Haze"
+            value={params.global.haze}
             min={0}
             max={1}
             step={0.01}
-            onChange={(v) => setGlobal("bloomSoftness", v)}
-            info="How gradually the frosted glow fades out at its edges. Higher = a wider, smoother, more diffuse haze; lower = a tighter, more defined glow with a clearer edge."
+            onChange={(v) => setGlobal("haze", v)}
+            info="A separate, independent glow in the air on top of the room — like atmospheric fog or stage haze. Higher = more soft light bleeding off the brightest spots; lower = a cleaner, haze-free room. Works the same whether frostedness is high or low."
           />
           <Slider
             label="Vignette darkness"
