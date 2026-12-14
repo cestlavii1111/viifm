@@ -8,6 +8,7 @@ import { SCENES } from "@/lib/rooms";
 import { AnalyserProvider } from "@/lib/audio-context";
 import { useExperience } from "@/lib/store";
 import { CAMERA_BASE_Z } from "@/components/scenes/CubeRoom";
+import { DEFAULT_VJ_PARAMS, type VJParams } from "@/lib/vj-params";
 
 // Recenter gesture thresholds — a manual double-click/double-tap detector
 // rather than the native `dblclick` event. `dblclick` doesn't reliably
@@ -22,9 +23,12 @@ const DOUBLE_TAP_MAX_PX = 24;
 export default function RoomCanvas({
   room,
   analyser,
+  vjParams = DEFAULT_VJ_PARAMS,
 }: {
   room: Room;
   analyser: AnalyserNode | null;
+  /** Live-tunable look overrides from /vj — see CubeRoom's own params prop. */
+  vjParams?: VJParams;
 }) {
   const setPointer = useExperience((s) => s.setPointer);
   const SceneComponent = SCENES[room.scene];
@@ -97,7 +101,7 @@ export default function RoomCanvas({
         >
           <color attach="background" args={[room.palette.bg]} />
           <Suspense fallback={null}>
-            <SceneComponent room={room} />
+            <SceneComponent room={room} params={vjParams} />
           </Suspense>
           <EffectComposer>
             {/* Bloom's own soft glow/haze is what actually reads as the
@@ -115,8 +119,12 @@ export default function RoomCanvas({
                 dropped in favor of the plain default kernel, which spreads
                 far less, so what bloom remains stays a tight highlight
                 rather than a haze across the whole surface. */}
-            <Bloom intensity={0.22} luminanceThreshold={0.92} luminanceSmoothing={0.2} />
-            <Vignette eskil={false} offset={0.4} darkness={0.4} />
+            <Bloom
+              intensity={vjParams.global.bloomIntensity}
+              luminanceThreshold={vjParams.global.bloomThreshold}
+              luminanceSmoothing={0.2}
+            />
+            <Vignette eskil={false} offset={0.4} darkness={vjParams.global.vignetteDarkness} />
           </EffectComposer>
         </Canvas>
       </AnalyserProvider>

@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# VJ panel's local dev fallback persistence (prod uses Vercel Edge Config)
+.vj-overrides.local.json

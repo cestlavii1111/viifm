@@ -248,3 +248,33 @@ html.room-mode body {
     transform: scaleX(0.02);
   }
 }
+
+/* ---- /vj range inputs ------------------------------------------------
+   Plain square-corner, no-gradient sliders matching the rest of the kit
+   (no native OS styling, one accent color, flat fill). Internal tool
+   only — not part of the public design system doc. */
+.vj-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  background: color-mix(in srgb, var(--paper-2) 30%, transparent);
+  outline: none;
+}
+.vj-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  background: var(--screen-blue);
+  border-radius: 0;
+  cursor: pointer;
+}
+.vj-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: var(--screen-blue);
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+}

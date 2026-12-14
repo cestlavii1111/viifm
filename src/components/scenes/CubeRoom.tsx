@@ -12,6 +12,7 @@ import {
   type FrequencyBands,
 } from "@/lib/audio-engine";
 import { useExperience } from "@/lib/store";
+import { DEFAULT_VJ_PARAMS, type VJParams } from "@/lib/vj-params";
 import {
   frostedGlassRoomVertexShader,
   frostedGlassRoomFragmentShader,
@@ -55,24 +56,15 @@ const CORNER_RADIUS = HALF * 0.02;
 type BandKey = keyof FrequencyBands;
 type WallId = "back" | "left" | "right" | "ceiling" | "floor";
 
-interface WallDef {
-  id: WallId;
-  /** Base hue in degrees (0-360) */
-  hue: number;
-  /** Which frequency band nudges this wall beyond the shared pulse */
-  band: BandKey;
-  /** 0..1 — how much this wall leans on its own band vs. the shared pulse */
-  variance: number;
-  /** Phase offset (radians) for this wall's own slow breathing cycle */
-  phase: number;
-}
-
-function hueFromHex(hex: string): number {
-  const c = new THREE.Color(hex);
-  const hsl = { h: 0, s: 0, l: 0 };
-  c.getHSL(hsl);
-  return hsl.h * 360;
-}
+/** Phase offset (radians) for each wall's own slow breathing cycle — fixed,
+ *  not exposed in the VJ panel (only hue/band/variance are tunable there). */
+const WALL_PHASES: Record<WallId, number> = {
+  back: 0,
+  left: Math.PI * 0.33,
+  right: Math.PI * 1.1,
+  ceiling: Math.PI * 0.6,
+  floor: Math.PI * 1.6,
+};
 
 /**
  * Picks which wall regions the next ripple pass lights up. Weighted so the
@@ -80,11 +72,12 @@ function hueFromHex(hex: string): number {
  * shape, with the narrower options mixed in often enough to keep the
  * animation from reading as one fixed, repeating loop.
  */
-function pickCascadeMask(): { left: number; right: number; ceiling: number; floor: number } {
+function pickCascadeMask(fullRingOdds: number): { left: number; right: number; ceiling: number; floor: number } {
   const r = Math.random();
-  if (r < 0.5) return { left: 1, right: 1, ceiling: 1, floor: 1 }; // full ring
-  if (r < 0.67) return { left: 1, right: 0, ceiling: 0, floor: 0 }; // left wall only
-  if (r < 0.84) return { left: 0, right: 1, ceiling: 0, floor: 0 }; // right wall only
+  if (r < fullRingOdds) return { left: 1, right: 1, ceiling: 1, floor: 1 }; // full ring
+  const remaining = (1 - fullRingOdds) / 3;
+  if (r < fullRingOdds + remaining) return { left: 1, right: 0, ceiling: 0, floor: 0 }; // left wall only
+  if (r < fullRingOdds + remaining * 2) return { left: 0, right: 1, ceiling: 0, floor: 0 }; // right wall only
   return { left: 0, right: 0, ceiling: 1, floor: 1 }; // ceiling + floor only
 }
 
@@ -98,7 +91,16 @@ function pickCascadeMask(): { left: number; right: number; ceiling: number; floo
  * rhythm as the music; each "wall" region also leans on its own frequency
  * band and phase so it still feels individually alive.
  */
-export default function CubeRoom({ room }: { room: Room }) {
+export default function CubeRoom({
+  room,
+  params = DEFAULT_VJ_PARAMS,
+}: {
+  room: Room;
+  /** Live-tunable look overrides from /vj — defaults to the room's
+   *  original hardcoded look when not provided (e.g. on the public site
+   *  before anything has ever been saved). */
+  params?: VJParams;
+}) {
   const analyser = useAnalyser();
   const bufferRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
   const pointer = useExperience((s) => s.pointer);
@@ -182,19 +184,6 @@ export default function CubeRoom({ room }: { room: Room }) {
     []
   );
 
-  const walls: WallDef[] = useMemo(() => {
-    const backHue = hueFromHex(room.palette.primary);
-    const sideHue = hueFromHex(room.palette.secondary);
-    const trimHue = hueFromHex(room.palette.accent);
-    return [
-      { id: "back", hue: backHue, band: "mid", variance: 0.35, phase: 0 },
-      { id: "left", hue: sideHue, band: "treble", variance: 0.45, phase: Math.PI * 0.33 },
-      { id: "right", hue: sideHue, band: "treble", variance: 0.45, phase: Math.PI * 1.1 },
-      { id: "ceiling", hue: trimHue, band: "overall", variance: 0.2, phase: Math.PI * 0.6 },
-      { id: "floor", hue: trimHue, band: "bass", variance: 0.4, phase: Math.PI * 1.6 },
-    ];
-  }, [room.palette]);
-
   const materialRef = useRef<THREE.ShaderMaterial | null>(null);
   const fogRef = useRef<THREE.Fog | null>(null);
   // The room's actual base color (used by the shader at rest) is a clean
@@ -237,7 +226,7 @@ export default function CubeRoom({ room }: { room: Room }) {
       // don't blow out. Raised from 0.92 to 1.0 alongside the saturation
       // increases in this same round — at 0.92 the extra saturation still
       // read a touch dim/muted rather than genuinely vivid.
-      uExposure: { value: 1.0 },
+      uExposure: { value: params.global.exposure },
     }),
     []
   );
@@ -303,7 +292,7 @@ export default function CubeRoom({ room }: { room: Room }) {
     sharedEnvelope.current +=
       (sharedTarget - sharedEnvelope.current) * Math.min(1, delta * sharedRate);
 
-    hueDrift.current += delta * 1.1; // degrees/sec — very slow overall drift
+    hueDrift.current += delta * params.hueDriftSpeed;
 
     // A hard hit in any band — well above that band's own recent range —
     // fires a lighting "cue": an immediate hue jump plus a pulse feeding
@@ -320,7 +309,7 @@ export default function CubeRoom({ room }: { room: Room }) {
     // than a swell. Cues also speed up the ripple's travel (below)
     // instead of teleporting its position, so a hit reads as the ripple
     // surging forward, never a jump-cut.
-    if (normalized.bass > 0.8 && t - lastBassCueTime.current > 0.9) {
+    if (normalized.bass > params.cues.bassThreshold && t - lastBassCueTime.current > 0.9) {
       lastBassCueTime.current = t;
       hueDrift.current += 30 + Math.random() * 90;
       // Pushed past 1 (was capped at 1) — the shader's own strength/amp
@@ -332,14 +321,14 @@ export default function CubeRoom({ room }: { room: Room }) {
       // Re-roll which walls the cascade favors on the biggest cue (bass),
       // rather than every cue — narrowing the shape on every hi-hat would
       // make the room feel twitchy rather than just varied over time.
-      cascadeMaskTarget.current = pickCascadeMask();
+      cascadeMaskTarget.current = pickCascadeMask(params.ripple.fullRingOdds);
     }
-    if (normalized.mid > 0.82 && t - lastMidCueTime.current > 0.6) {
+    if (normalized.mid > params.cues.midThreshold && t - lastMidCueTime.current > 0.6) {
       lastMidCueTime.current = t;
       hueDrift.current += 15 + Math.random() * 45;
       cascadePulseTarget.current = Math.max(cascadePulseTarget.current, 0.65);
     }
-    if (normalized.treble > 0.85 && t - lastTrebleCueTime.current > 0.35) {
+    if (normalized.treble > params.cues.trebleThreshold && t - lastTrebleCueTime.current > 0.35) {
       lastTrebleCueTime.current = t;
       hueDrift.current += 8 + Math.random() * 20;
       cascadePulseTarget.current = Math.max(cascadePulseTarget.current, 0.35);
@@ -387,17 +376,17 @@ export default function CubeRoom({ room }: { room: Room }) {
     // never looks fully frozen/broken during a real silence, but the real
     // sweeps — the ones that should feel choreographed — now only happen
     // when a bass/mid/treble cue actually fires.
-    const IDLE_CASCADE_SPEED = 0.02;
-    const cascadeSpeed = IDLE_CASCADE_SPEED + cascadePulse.current * 2.6;
+    const cascadeSpeed = params.ripple.idleSpeed + cascadePulse.current * params.ripple.hitSpeedGain;
     cascadePhase.current += delta * cascadeSpeed;
-    const IDLE_CASCADE_STRENGTH = 0.015;
     const cascadeStrength =
-      Math.min(0.62, IDLE_CASCADE_STRENGTH + Math.pow(cascadePulse.current, 1.1) * 0.58) *
-      liveness.current;
+      Math.min(
+        params.ripple.maxStrength,
+        params.ripple.idleStrength + Math.pow(cascadePulse.current, 1.1) * params.ripple.strengthGain
+      ) * liveness.current;
     // The ripple's own width now swells on a hit too — not just brighter,
     // but visibly thicker as it passes — so a cue reads as more than a
     // color/speed change layered on an otherwise-identical band.
-    const cascadeWidth = 0.1 + cascadePulse.current * 0.34;
+    const cascadeWidth = params.ripple.ringWidthBase + cascadePulse.current * params.ripple.ringWidthGain;
 
     // Panel widths per second the tunnel's pattern flows toward the
     // viewer — this is the "endless forward flight" illusion (see the
@@ -409,14 +398,15 @@ export default function CubeRoom({ room }: { room: Room }) {
 
     const material = materialRef.current;
     if (material) {
-      for (const wall of walls) {
+      for (const wallId of Object.keys(params.walls) as WallId[]) {
+        const wall = params.walls[wallId];
         const bandValue = normalized[wall.band];
-        const prevEnv = wallEnvelopes.current[wall.id];
+        const prevEnv = wallEnvelopes.current[wallId];
         const wallRate = bandValue > prevEnv ? 5.0 : 1.3;
         const nextEnv = prevEnv + (bandValue - prevEnv) * Math.min(1, delta * wallRate);
-        wallEnvelopes.current[wall.id] = nextEnv;
+        wallEnvelopes.current[wallId] = nextEnv;
 
-        const ownBreath = (Math.sin(t * 0.3 + wall.phase) + 1) / 2;
+        const ownBreath = (Math.sin(t * 0.3 + WALL_PHASES[wallId]) + 1) / 2;
         const combined =
           sharedEnvelope.current * (1 - wall.variance) +
           nextEnv * wall.variance +
@@ -439,7 +429,7 @@ export default function CubeRoom({ room }: { room: Room }) {
         // viewer.
         color.setHSL(hue / 360, 0.94, 0.5);
 
-        const capitalized = wall.id.charAt(0).toUpperCase() + wall.id.slice(1);
+        const capitalized = wallId.charAt(0).toUpperCase() + wallId.slice(1);
         const colorUniform = uniforms[`uColor${capitalized}` as keyof typeof uniforms] as {
           value: THREE.Color;
         };
@@ -450,6 +440,7 @@ export default function CubeRoom({ room }: { room: Room }) {
         intensityUniform.value = intensity;
       }
       material.uniforms.uTime.value = t;
+      material.uniforms.uExposure.value = params.global.exposure;
       material.uniforms.uCascadePhase.value = cascadePhase.current;
       material.uniforms.uCascadeStrength.value = cascadeStrength;
       material.uniforms.uCascadeWidth.value = cascadeWidth;
@@ -462,10 +453,10 @@ export default function CubeRoom({ room }: { room: Room }) {
 
     // Subtle head-turn toward the pointer — the visitor looking around the
     // room from where they stand, not moving through it.
-    const targetYaw = (pointer.x - 0.5) * 0.5;
-    const targetPitch = (0.5 - pointer.y) * 0.25;
-    camera.rotation.y += (targetYaw - camera.rotation.y) * 0.04;
-    camera.rotation.x += (targetPitch - camera.rotation.x) * 0.04;
+    const targetYaw = (pointer.x - 0.5) * params.camera.yawRange;
+    const targetPitch = (0.5 - pointer.y) * params.camera.pitchRange;
+    camera.rotation.y += (targetYaw - camera.rotation.y) * params.camera.lookSensitivity;
+    camera.rotation.x += (targetPitch - camera.rotation.x) * params.camera.lookSensitivity;
 
     // Slow forward-and-back drift along the tunnel's axis — real camera
     // movement (not just the painted pattern above) so the box's actual
@@ -476,11 +467,9 @@ export default function CubeRoom({ room }: { room: Room }) {
     // eventually reach the back wall. The *endless* half of "never-ending
     // tunnel" comes from depthScroll above, which has no such limit; this
     // is just what sells the motion as physically real.
-    const driftSpan = 16; // world units of forward travel at the peak
-    const driftPeriod = 42; // seconds for one full forward-and-back cycle
     const driftPhase =
-      (Math.sin((t / driftPeriod) * Math.PI * 2 - Math.PI / 2) + 1) / 2; // 0..1, starts at 0
-    camera.position.z = CAMERA_BASE_Z - driftPhase * driftSpan;
+      (Math.sin((t / params.camera.driftPeriod) * Math.PI * 2 - Math.PI / 2) + 1) / 2; // 0..1, starts at 0
+    camera.position.z = CAMERA_BASE_Z - driftPhase * params.camera.driftSpan;
   });
 
   return (

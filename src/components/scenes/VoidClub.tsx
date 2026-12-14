@@ -10,6 +10,7 @@ import {
   readFrequencyBands,
 } from "@/lib/audio-engine";
 import { useExperience } from "@/lib/store";
+import type { VJParams } from "@/lib/vj-params";
 
 const PARTICLE_COUNT = 2200;
 
@@ -19,7 +20,14 @@ const PARTICLE_COUNT = 2200;
  * and register it in src/lib/rooms.ts to give a room a completely different
  * visual language.
  */
-export default function VoidClub({ room }: { room: Room }) {
+export default function VoidClub({
+  room,
+}: {
+  room: Room;
+  /** Unused here — only CubeRoom reads VJ overrides so far. Accepted
+   *  for type compatibility with SCENES in rooms.ts. */
+  params?: VJParams;
+}) {
   const analyser = useAnalyser();
   const bufferRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
   const pointer = useExperience((s) => s.pointer);

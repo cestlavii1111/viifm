@@ -1,0 +1,177 @@
+import { create } from "zustand";
+
+export type BandKey = "bass" | "mid" | "treble" | "overall";
+export type WallId = "back" | "left" | "right" | "ceiling" | "floor";
+
+export interface WallParams {
+  /** Base hue in degrees (0-360). */
+  hue: number;
+  /** Which frequency band nudges this wall beyond the shared pulse. */
+  band: BandKey;
+  /** 0..1 — how much this wall leans on its own band vs. the shared pulse. */
+  variance: number;
+}
+
+export interface VJParams {
+  walls: Record<WallId, WallParams>;
+  /** Degrees/sec — very slow overall hue drift across the whole room. */
+  hueDriftSpeed: number;
+  cues: {
+    bassThreshold: number;
+    midThreshold: number;
+    trebleThreshold: number;
+  };
+  ripple: {
+    idleSpeed: number;
+    /** Multiplies the cue pulse (0..~1.3) into extra travel speed. */
+    hitSpeedGain: number;
+    idleStrength: number;
+    maxStrength: number;
+    strengthGain: number;
+    ringWidthBase: number;
+    ringWidthGain: number;
+    /** 0..1 — how often a bass cue picks the full concentric ring vs. a
+     *  narrower wall subset. Higher = more often the whole room lights up. */
+    fullRingOdds: number;
+  };
+  camera: {
+    /** World units of forward travel at the drift's peak. */
+    driftSpan: number;
+    /** Seconds for one full forward-and-back drift cycle. */
+    driftPeriod: number;
+    /** Per-frame ease rate toward the cursor-steered look target. */
+    lookSensitivity: number;
+    yawRange: number;
+    pitchRange: number;
+  };
+  global: {
+    exposure: number;
+    bloomIntensity: number;
+    bloomThreshold: number;
+    vignetteDarkness: number;
+  };
+}
+
+// Hue degrees for ROOMS[0].palette's primary/secondary/accent hex colors
+// (#7fb8c9 / #c9a8d6 / #f2e9dc), computed once ahead of time rather than
+// imported from rooms.ts at module load — rooms.ts -> CubeRoom.tsx ->
+// this file would otherwise be a real circular import (rooms.ts also
+// needs VJParams's *type*, which is type-only and erased, but the value
+// import the other direction is not, and broke the production build with
+// a "Cannot access before initialization" error). These are purely the
+// fallback starting point shown in /vj when nothing's ever been saved —
+// they don't need to react to a future palette change.
+const PRIMARY_HUE = 193.78;
+const SECONDARY_HUE = 283.04;
+const ACCENT_HUE = 35.46;
+
+/** The values CubeRoom.tsx / RoomCanvas.tsx had hardcoded before the VJ
+ *  override layer existed — this is the room's look if nothing is ever
+ *  saved from /vj, and the baseline every slider in /vj starts from. */
+export const DEFAULT_VJ_PARAMS: VJParams = {
+  walls: {
+    back: { hue: PRIMARY_HUE, band: "mid", variance: 0.35 },
+    left: { hue: SECONDARY_HUE, band: "treble", variance: 0.45 },
+    right: { hue: SECONDARY_HUE, band: "treble", variance: 0.45 },
+    ceiling: { hue: ACCENT_HUE, band: "overall", variance: 0.2 },
+    floor: { hue: ACCENT_HUE, band: "bass", variance: 0.4 },
+  },
+  hueDriftSpeed: 1.1,
+  cues: {
+    bassThreshold: 0.8,
+    midThreshold: 0.82,
+    trebleThreshold: 0.85,
+  },
+  ripple: {
+    idleSpeed: 0.02,
+    hitSpeedGain: 2.6,
+    idleStrength: 0.015,
+    maxStrength: 0.62,
+    strengthGain: 0.58,
+    ringWidthBase: 0.1,
+    ringWidthGain: 0.34,
+    fullRingOdds: 0.5,
+  },
+  camera: {
+    driftSpan: 16,
+    driftPeriod: 42,
+    lookSensitivity: 0.04,
+    yawRange: 0.5,
+    pitchRange: 0.25,
+  },
+  global: {
+    exposure: 1.0,
+    bloomIntensity: 0.22,
+    bloomThreshold: 0.92,
+    vignetteDarkness: 0.4,
+  },
+};
+
+function deepMerge<T>(base: T, partial: unknown): T {
+  if (
+    typeof partial !== "object" ||
+    partial === null ||
+    typeof base !== "object" ||
+    base === null
+  ) {
+    return (partial === undefined ? base : (partial as T));
+  }
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const key of Object.keys(partial as Record<string, unknown>)) {
+    const baseVal = (base as Record<string, unknown>)[key];
+    const partialVal = (partial as Record<string, unknown>)[key];
+    out[key] =
+      typeof baseVal === "object" && baseVal !== null
+        ? deepMerge(baseVal, partialVal)
+        : partialVal ?? baseVal;
+  }
+  return out as T;
+}
+
+/** Fills in anything missing from a partial/saved params object with the
+ *  current defaults, so adding a new knob later never breaks an older
+ *  saved look. */
+export function mergeVJParams(partial?: Partial<VJParams> | null): VJParams {
+  if (!partial) return DEFAULT_VJ_PARAMS;
+  return deepMerge(DEFAULT_VJ_PARAMS, partial);
+}
+
+interface VJStore {
+  params: VJParams;
+  /** True once the panel's local state has diverged from what's saved. */
+  dirty: boolean;
+  setWall: (id: WallId, patch: Partial<WallParams>) => void;
+  setHueDriftSpeed: (v: number) => void;
+  setCue: (key: keyof VJParams["cues"], v: number) => void;
+  setRipple: (key: keyof VJParams["ripple"], v: number) => void;
+  setCamera: (key: keyof VJParams["camera"], v: number) => void;
+  setGlobal: (key: keyof VJParams["global"], v: number) => void;
+  load: (params: VJParams) => void;
+  resetToDefaults: () => void;
+  markSaved: () => void;
+}
+
+/** Live-editing store for the /vj panel only — the public Listening Room
+ *  never imports this; it receives a plain VJParams object as a prop
+ *  (see getSavedVJParams in vj-persistence.ts). */
+export const useVJStore = create<VJStore>((set) => ({
+  params: DEFAULT_VJ_PARAMS,
+  dirty: false,
+  setWall: (id, patch) =>
+    set((s) => ({
+      params: { ...s.params, walls: { ...s.params.walls, [id]: { ...s.params.walls[id], ...patch } } },
+      dirty: true,
+    })),
+  setHueDriftSpeed: (v) => set((s) => ({ params: { ...s.params, hueDriftSpeed: v }, dirty: true })),
+  setCue: (key, v) =>
+    set((s) => ({ params: { ...s.params, cues: { ...s.params.cues, [key]: v } }, dirty: true })),
+  setRipple: (key, v) =>
+    set((s) => ({ params: { ...s.params, ripple: { ...s.params.ripple, [key]: v } }, dirty: true })),
+  setCamera: (key, v) =>
+    set((s) => ({ params: { ...s.params, camera: { ...s.params.camera, [key]: v } }, dirty: true })),
+  setGlobal: (key, v) =>
+    set((s) => ({ params: { ...s.params, global: { ...s.params.global, [key]: v } }, dirty: true })),
+  load: (params) => set({ params, dirty: false }),
+  resetToDefaults: () => set({ params: DEFAULT_VJ_PARAMS, dirty: true }),
+  markSaved: () => set({ dirty: false }),
+}));

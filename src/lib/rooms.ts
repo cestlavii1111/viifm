@@ -1,4 +1,5 @@
 import type { Room, SceneKey } from "@/types/room";
+import type { VJParams } from "@/lib/vj-params";
 import VoidClub from "@/components/scenes/VoidClub";
 import CubeRoom from "@/components/scenes/CubeRoom";
 
@@ -26,7 +27,10 @@ export const ROOMS: Room[] = [
 ];
 
 /** Maps a Room's `scene` key to the component that renders it. */
-export const SCENES: Record<SceneKey, React.ComponentType<{ room: Room }>> = {
+export const SCENES: Record<
+  SceneKey,
+  React.ComponentType<{ room: Room; params?: VJParams }>
+> = {
   "void-club": VoidClub,
   "cube-room": CubeRoom,
 };

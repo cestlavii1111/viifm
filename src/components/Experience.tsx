@@ -15,8 +15,17 @@ import { useIdleTracker, IDLE_FADE_OUT_MS } from "@/lib/use-idle-tracker";
 import { useHideMobileChrome } from "@/lib/use-hide-mobile-chrome";
 import RoomHUD from "@/components/ui/RoomHUD";
 import RoomCanvas from "@/components/RoomCanvas";
+import { DEFAULT_VJ_PARAMS, type VJParams } from "@/lib/vj-params";
 
-export default function Experience() {
+export default function Experience({
+  initialParams = DEFAULT_VJ_PARAMS,
+}: {
+  /** The room's saved VJ look (see getSavedVJParams in vj-persistence.ts).
+   *  Passed down from app/listening-room/page.tsx so the public site shows
+   *  whatever was last saved from /vj, without needing the VJ panel's own
+   *  live-editing store. */
+  initialParams?: VJParams;
+}) {
   const hasEntered = useExperience((s) => s.hasEntered);
   const roomIndex = useExperience((s) => s.roomIndex);
   const trackIndex = useExperience((s) => s.trackIndex);
@@ -143,7 +152,7 @@ export default function Experience() {
             exit={{ opacity: 0 }}
             transition={{ duration: 1.1, ease: "easeInOut" }}
           >
-            <RoomCanvas room={room} analyser={analyser} />
+            <RoomCanvas room={room} analyser={analyser} vjParams={initialParams} />
             <RoomHUD room={room} />
           </motion.div>
         )}
