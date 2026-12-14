@@ -48,6 +48,7 @@ export interface VJParams {
     exposure: number;
     bloomIntensity: number;
     bloomThreshold: number;
+    bloomSoftness: number;
     vignetteDarkness: number;
   };
 }
@@ -103,6 +104,7 @@ export const DEFAULT_VJ_PARAMS: VJParams = {
     exposure: 1.0,
     bloomIntensity: 0.22,
     bloomThreshold: 0.92,
+    bloomSoftness: 0.2,
     vignetteDarkness: 0.4,
   },
 };

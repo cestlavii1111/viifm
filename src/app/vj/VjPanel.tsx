@@ -7,7 +7,7 @@ import { ROOMS } from "@/lib/rooms";
 import { TRACKS } from "@/lib/tracks";
 import { useExperience } from "@/lib/store";
 import { useVJStore, type VJParams, type WallId } from "@/lib/vj-params";
-import { Slider, BandPicker, Section } from "./controls";
+import { Slider, BandPicker, Section, InfoTip } from "./controls";
 import { useVjAudioPreview } from "./useVjAudioPreview";
 
 const WALL_LABELS: Record<WallId, string> = {
@@ -215,9 +215,17 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
                   step={1}
                   format={DEG}
                   onChange={(v) => setWall(id, { hue: v })}
+                  info="The wall's base color, as a position on the color wheel (0° = red, 120° = green, 240° = blue). This is the color it leans toward when the music swells."
                 />
                 <div>
-                  <p className="type-meta mb-1 text-paper-2/70">Reacts to</p>
+                  <p className="type-meta mb-1 inline-flex items-center text-paper-2/70">
+                    Reacts to
+                    <InfoTip>
+                      Which part of the music makes this wall brighten and shift color the most: bass
+                      (kick/sub-bass), mid (vocals, snare), treble (hi-hats, cymbals, sparkle), or overall
+                      (the whole mix&apos;s loudness).
+                    </InfoTip>
+                  </p>
                   <BandPicker value={wall.band} onChange={(band) => setWall(id, { band })} />
                 </div>
                 <Slider
@@ -228,6 +236,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
                   step={0.01}
                   format={PCT}
                   onChange={(v) => setWall(id, { variance: v })}
+                  info="How much this wall follows its own band (above) versus leaning on the room's shared, whole-room pulse. Higher = reacts more on its own; lower = moves more in sync with everything else."
                 />
               </div>
             );
@@ -240,6 +249,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             step={0.05}
             format={(v) => `${v.toFixed(2)}°/s`}
             onChange={setHueDriftSpeed}
+            info="How fast the room's overall color slowly rotates around the color wheel over time, independent of the music. Higher = faster color cycling; 0 = colors stay put."
           />
         </Section>
 
@@ -252,6 +262,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             step={0.01}
             format={PCT}
             onChange={(v) => setCue("bassThreshold", v)}
+            info="How loud a bass hit needs to be, relative to the track's own recent volume, before it triggers a color jump and a ripple pulse. Lower = smaller bass hits trigger it more often; higher = only the biggest drops do."
           />
           <Slider
             label="Mid threshold"
@@ -261,6 +272,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             step={0.01}
             format={PCT}
             onChange={(v) => setCue("midThreshold", v)}
+            info="Same idea as Bass threshold, but for mid-range hits (vocals, snare). Lower = triggers more often."
           />
           <Slider
             label="Treble threshold"
@@ -270,6 +282,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             step={0.01}
             format={PCT}
             onChange={(v) => setCue("trebleThreshold", v)}
+            info="Same idea again, but for treble hits (hi-hats, cymbals, sparkle). These fire much more often than bass/mid since treble transients repeat faster."
           />
         </Section>
 
@@ -281,6 +294,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             max={0.1}
             step={0.001}
             onChange={(v) => setRipple("idleSpeed", v)}
+            info="How fast the light ripple travels down the tunnel on its own, even during quiet moments with no hits."
           />
           <Slider
             label="Hit speed boost"
@@ -289,6 +303,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             max={6}
             step={0.1}
             onChange={(v) => setRipple("hitSpeedGain", v)}
+            info="How much faster the ripple speeds up right after a bass/mid/treble hit (see Cues above). Higher = hits make it surge forward noticeably."
           />
           <Slider
             label="Max strength"
@@ -298,6 +313,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             step={0.01}
             format={PCT}
             onChange={(v) => setRipple("maxStrength", v)}
+            info="How bright the ripple can get at its very brightest, on the biggest hits."
           />
           <Slider
             label="Ring width (base)"
@@ -306,6 +322,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             max={0.4}
             step={0.01}
             onChange={(v) => setRipple("ringWidthBase", v)}
+            info="How thick the glowing ripple band is while it's idling along (no hit happening)."
           />
           <Slider
             label="Ring width (on hit)"
@@ -314,6 +331,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             max={1}
             step={0.01}
             onChange={(v) => setRipple("ringWidthGain", v)}
+            info="How much thicker the ripple band gets on top of its base width (above) when a hit fires."
           />
           <Slider
             label="Full-ring odds"
@@ -323,6 +341,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             step={0.01}
             format={PCT}
             onChange={(v) => setRipple("fullRingOdds", v)}
+            info="How often a bass hit lights up the entire tunnel cross-section (ceiling + floor + both side walls) at once, versus narrowing to just one side. Higher = more often the whole room lights up together."
           />
         </Section>
 
@@ -335,6 +354,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             step={1}
             format={(v) => `${v.toFixed(0)}u`}
             onChange={(v) => setCamera("driftSpan", v)}
+            info="How far the camera slowly drifts forward and back along the tunnel, on its own. 0 = camera holds still (aside from look-around)."
           />
           <Slider
             label="Drift period"
@@ -344,6 +364,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             step={1}
             format={(v) => `${v.toFixed(0)}s`}
             onChange={(v) => setCamera("driftPeriod", v)}
+            info="How long one full forward-and-back drift cycle takes. Lower = the drift feels quicker/more restless; higher = slower and more subtle."
           />
           <Slider
             label="Look sensitivity"
@@ -352,6 +373,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             max={0.2}
             step={0.005}
             onChange={(v) => setCamera("lookSensitivity", v)}
+            info="How quickly the camera turns to follow the visitor's cursor or finger. Higher = snappier, more responsive turning; lower = a slower, dreamier follow."
           />
           <Slider
             label="Yaw range"
@@ -360,6 +382,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             max={1}
             step={0.01}
             onChange={(v) => setCamera("yawRange", v)}
+            info="How far left/right the camera can turn as the visitor moves their cursor to the edges of the screen."
           />
           <Slider
             label="Pitch range"
@@ -368,6 +391,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             max={1}
             step={0.01}
             onChange={(v) => setCamera("pitchRange", v)}
+            info="How far up/down the camera can tilt as the visitor moves their cursor toward the top/bottom of the screen."
           />
         </Section>
 
@@ -379,22 +403,34 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             max={1.8}
             step={0.01}
             onChange={(v) => setGlobal("exposure", v)}
+            info="Overall brightness of the whole room."
           />
           <Slider
-            label="Bloom intensity"
+            label="Frosted glow (bloom intensity)"
             value={params.global.bloomIntensity}
             min={0}
             max={1}
             step={0.01}
             onChange={(v) => setGlobal("bloomIntensity", v)}
+            info="This is the main 'frosted glass' control — how much soft glow/haze washes over the bright parts of the room. Higher = hazier and softer; lower = sharper and more vivid, almost glass-clear."
           />
           <Slider
-            label="Bloom threshold"
+            label="Frosted glow reach (bloom threshold)"
             value={params.global.bloomThreshold}
             min={0.5}
             max={1}
             step={0.01}
             onChange={(v) => setGlobal("bloomThreshold", v)}
+            info="How bright something needs to be before it starts glowing. Lower = more of the room picks up that frosted haze; higher = only the very brightest spots (like the ripple) do."
+          />
+          <Slider
+            label="Haze softness"
+            value={params.global.bloomSoftness}
+            min={0}
+            max={1}
+            step={0.01}
+            onChange={(v) => setGlobal("bloomSoftness", v)}
+            info="How gradually the frosted glow fades out at its edges. Higher = a wider, smoother, more diffuse haze; lower = a tighter, more defined glow with a clearer edge."
           />
           <Slider
             label="Vignette darkness"
@@ -403,6 +439,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             max={1}
             step={0.01}
             onChange={(v) => setGlobal("vignetteDarkness", v)}
+            info="How much the corners and edges of the view darken, framing the room like a camera vignette."
           />
         </Section>
 

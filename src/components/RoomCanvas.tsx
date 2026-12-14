@@ -122,7 +122,7 @@ export default function RoomCanvas({
             <Bloom
               intensity={vjParams.global.bloomIntensity}
               luminanceThreshold={vjParams.global.bloomThreshold}
-              luminanceSmoothing={0.2}
+              luminanceSmoothing={vjParams.global.bloomSoftness}
             />
             <Vignette eskil={false} offset={0.4} darkness={vjParams.global.vignetteDarkness} />
           </EffectComposer>
