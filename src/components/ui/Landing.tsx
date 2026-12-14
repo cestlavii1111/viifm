@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { getAudioContext, primeAudioPlayback } from "@/lib/audio-engine";
 import { useExperience } from "@/lib/store";
 import { TRACKS } from "@/lib/tracks";
+import Spiral from "@/components/ui/Spiral";
 
 export default function Landing() {
   const enter = useExperience((s) => s.enter);
@@ -25,43 +26,35 @@ export default function Landing() {
 
   return (
     <motion.div
-      className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black text-white"
+      className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-10 bg-night px-6 text-glow"
       exit={{ opacity: 0 }}
       transition={{ duration: 0.9 }}
     >
-      <motion.p
-        initial={{ opacity: 0, letterSpacing: "0.5em" }}
-        animate={{ opacity: 1, letterSpacing: "0.35em" }}
-        transition={{ duration: 1.4, ease: "easeOut" }}
-        className="font-headline mb-3 text-xs uppercase text-white/50"
-      >
-        vii.fm
-      </motion.p>
+      <Spiral mode="once" replayOnView={false} className="h-auto w-[min(50vw,200px)]" />
       <motion.h1
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1.2, delay: 0.3 }}
-        className="font-headline mb-10 max-w-md text-center text-2xl text-white/90"
+        transition={{ duration: 1, delay: 0.6, ease: [0.2, 0.7, 0.2, 1] }}
+        className="type-display max-w-xl text-balance text-center text-[32px] font-medium leading-[1.15] sm:text-[40px]"
       >
-        cinema for your ears
+        Cinema for your ears
       </motion.h1>
       <motion.button
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 1, delay: 0.7 }}
+        transition={{ duration: 0.8, delay: 0.9 }}
         onClick={handleEnter}
-        className="group relative rounded-full border border-white/25 px-10 py-3 text-sm uppercase tracking-[0.3em] text-white/80 transition hover:border-white/70 hover:text-white"
+        className="type-label border border-glow/40 px-10 py-2 text-[24px] text-glow transition-colors hover:bg-glow hover:text-night"
       >
-        Enter
-        <span className="pointer-events-none absolute inset-0 rounded-full bg-white/5 opacity-0 transition group-hover:opacity-100" />
+        [Enter]
       </motion.button>
       <motion.p
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 1, delay: 1 }}
-        className="mt-6 text-[10px] uppercase tracking-widest text-white/30"
+        transition={{ duration: 1, delay: 1.1 }}
+        className="type-meta text-paper-2/70"
       >
-        best experienced with sound on
+        Best experienced with sound on
       </motion.p>
     </motion.div>
   );

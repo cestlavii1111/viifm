@@ -81,7 +81,7 @@ export default function Experience() {
 
   return (
     <main
-      className={`relative h-dvh w-full overflow-hidden bg-black text-white ${
+      className={`relative h-dvh w-full overflow-hidden bg-night text-glow ${
         hasEntered && cursorHidden ? "cursor-none" : ""
       }`}
     >

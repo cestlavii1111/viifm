@@ -1,0 +1,13 @@
+import Spiral from "@/components/ui/Spiral";
+
+/** Paper footer: the static ink spiral + a mono meta line. */
+export default function SiteFooter() {
+  return (
+    <footer className="border-t border-paper-2 bg-paper text-ink">
+      <div className="mx-auto flex max-w-[1080px] items-center justify-between gap-6 px-6 py-10 sm:px-10">
+        <Spiral mode="static" className="h-8 w-8" />
+        <span className="type-meta text-graphite">vii.fm · LA</span>
+      </div>
+    </footer>
+  );
+}

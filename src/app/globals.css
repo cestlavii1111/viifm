@@ -1,19 +1,132 @@
 @import "tailwindcss";
 
-:root {
-  --background: #000000;
-  --foreground: #ededed;
+/* ------------------------------------------------------------------
+   Vii design system (cest.la.vii kit, Dec 2026). Source of truth for
+   colour and type — see the project's design-system doc. Rules worth
+   keeping in mind when touching anything below:
+   - Never pure #fff / #000. Grounds are paper (default) or night.
+   - One accent per section, never two together.
+   - Vii Dot only at 24px and up; everything people read is Roboto Mono.
+   - Square corners, no shadows, no gradients.
+   ------------------------------------------------------------------ */
+
+@font-face {
+  font-family: "Vii Dot";
+  src: url("/fonts/ViiDot-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vii Dot";
+  src: url("/fonts/ViiDot-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vii Dot";
+  src: url("/fonts/ViiDot-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
 }
 
+:root {
+  --paper: #ece9e2;
+  --paper-2: #dcd8ce;
+  --ink: #161616;
+  --graphite: #5c5c58;
+  --night: #0e0c10;
+  --glow: #f6f6f1;
+  --signal-red: #ff2d3a;
+  --screen-blue: #2f72b5;
+  --soft-pink: #f3c9cf;
+
+  --track-display: 0.04em;
+  --track-label: 0.06em;
+  --radius: 0;
+}
+
+/* Exposes the tokens to Tailwind as bg-paper, text-ink, border-paper-2,
+   font-display, font-mono, etc. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-ink: var(--ink);
+  --color-graphite: var(--graphite);
+  --color-night: var(--night);
+  --color-glow: var(--glow);
+  --color-signal-red: var(--signal-red);
+  --color-screen-blue: var(--screen-blue);
+  --color-soft-pink: var(--soft-pink);
+  --font-display: "Vii Dot", "Doto", monospace;
+  --font-mono: "Roboto Mono", ui-monospace, monospace;
 }
 
 html,
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* Display type. Weight decides the role: 700 = the one biggest headline on
+   a page, 500 = section titles, 400 = labels / nav / the name. Only ever
+   use these at 24px+. */
+.type-display {
+  font-family: "Vii Dot", "Doto", monospace;
+  letter-spacing: var(--track-display);
+}
+.type-label {
+  font-family: "Vii Dot", "Doto", monospace;
+  font-weight: 400;
+  letter-spacing: var(--track-label);
+}
+/* Small mono meta line: dates (11.03.26), EP 003, captions, credits. */
+.type-meta {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---- The spiral (see components/ui/Spiral.tsx) --------------------
+   Cells pop in centre-out (fade + scale .3 -> 1, 12ms stagger per draw
+   step), hold, erase centre-first, loop every 6s. Allowed tweaks per the
+   kit: speed, play-once, hover/scroll trigger. Not allowed: colour
+   cycling, rotation, glow, blur, extra colours. */
+.vii-spiral rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vii-spiral-loop 6s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+  animation-delay: calc(var(--o) * 12ms);
+}
+.vii-spiral.vii-spiral--once rect {
+  animation: vii-spiral-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--o) * 12ms);
+}
+.vii-spiral.vii-spiral--static rect {
+  animation: none;
+}
+@keyframes vii-spiral-loop {
+  0% { opacity: 0; transform: scale(0.3); }
+  10% { opacity: 1; transform: scale(1); }
+  62% { opacity: 1; transform: scale(1); }
+  72% { opacity: 0; transform: scale(0.3); }
+  100% { opacity: 0; transform: scale(0.3); }
+}
+@keyframes vii-spiral-in {
+  from { opacity: 0; transform: scale(0.3); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vii-spiral rect,
+  .vii-spiral.vii-spiral--once rect {
+    animation: none;
+  }
 }
 
 /* Scroll/zoom lock for the immersive Listening Room only — toggled onto
@@ -30,50 +143,24 @@ html.room-mode body {
      use-hide-mobile-chrome.ts. Mobile Safari's own address bar/toolbar
      only ever collapses in response to an actual scroll gesture on the
      page; a page that exactly fills 100dvh has nothing to scroll into,
-     so Safari has no reason to ever shrink its chrome, which is what was
-     reading as permanent letterboxing above and below the room even
-     though the canvas itself was already rendering edge-to-edge
-     underneath it. This tiny bit of extra height is what that hook
-     scrolls into to nudge the chrome away. */
+     so Safari has no reason to ever shrink its chrome. This tiny bit of
+     extra height is what that hook scrolls into to nudge the chrome away. */
   min-height: calc(100dvh + 1px);
-  /* iOS Safari still rubber-bands the document past its own edges even
-     with overflow: hidden on body — the room stays put but the browser
-     lets the page itself stretch on an overscroll gesture, which for a
-     few frames reveals blank browser chrome above/below the canvas.
-     overscroll-behavior stops the bounce itself; touch-action stops a
-     finger-drag from ever starting a scroll gesture in the first place
-     (the one intentional scroll — the nudge above — is done in JS, which
-     touch-action doesn't affect). Between the two, the extra height above
-     never becomes a visible or draggable scroll area — it only exists for
-     that one programmatic nudge. */
+  /* overscroll-behavior stops iOS rubber-banding; touch-action stops a
+     finger-drag from ever starting a scroll gesture (the one intentional
+     scroll — the nudge above — is done in JS). */
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: none;
-}
-
-body {
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial,
-    sans-serif;
-}
-
-/* Square dot-matrix display face for headline-type text only (landing
-   tagline, the vii.fm marks, the currently-playing track name) — see the
-   @fontsource/dotgothic16 import in layout.tsx. Scoped to this utility
-   class rather than a global font-family override so the rest of the UI
-   keeps its normal system font. Letter-spacing is opened up slightly
-   because dot-matrix glyphs read as cramped at normal tracking. */
-.font-headline {
-  font-family: "DotGothic16", monospace;
-  letter-spacing: 0.04em;
+  background: var(--night);
+  color: var(--glow);
 }
 
 /* News-ticker style loop for the nav pill's track title when it's too long
    to fit its fixed-width slot. The row this animates contains the title
    rendered TWICE back to back (see MarqueeText in RoomHUD.tsx); translating
-   by exactly -50% therefore slides the first copy completely out of view
-   at the exact moment the second copy lands in the spot the first one
-   started in, so the loop point is seamless with no visible reset/snap. */
+   by exactly -50% slides the first copy out at the moment the second lands
+   where the first started, so the loop point is seamless. */
 @keyframes marquee-scroll {
   from {
     transform: translateX(0);

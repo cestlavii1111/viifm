@@ -180,7 +180,7 @@ export default function RoomHUD({ room }: { room: Room }) {
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.5 }}
           >
-            <p className="font-headline text-[10px] uppercase tracking-[0.3em] text-white/40">
+            <p className="type-meta text-glow/50">
               {room.subtitle}
             </p>
           </motion.div>
@@ -194,10 +194,10 @@ export default function RoomHUD({ room }: { room: Room }) {
                   key={r.id}
                   onClick={() => goToRoom(i)}
                   aria-label={`Go to ${r.title}`}
-                  className="h-1.5 w-6 rounded-full transition-all"
+                  className="h-1.5 w-6 transition-all"
                   style={{
                     backgroundColor:
-                      i === roomIndex ? room.palette.accent : "rgba(255,255,255,0.2)",
+                      i === roomIndex ? room.palette.accent : "rgba(246,246,241,0.2)",
                   }}
                 />
               ))}
@@ -222,7 +222,7 @@ export default function RoomHUD({ room }: { room: Room }) {
               // it directly instead of leaning on the parent chain.
               // NOTE: no will-change-opacity here — see the nav pill's
               // comment below for why that was removed.
-              className={`pointer-events-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 text-white/50 transition-[opacity,color,border-color] hover:border-white/50 hover:text-white ${idleFadeClass}`}
+              className={`pointer-events-auto flex h-8 w-8 shrink-0 items-center justify-center border border-glow/25 text-glow/70 transition-[opacity,color,border-color] hover:border-glow hover:text-glow ${idleFadeClass}`}
             >
               {isFullscreen ? (
                 <svg
@@ -263,7 +263,7 @@ export default function RoomHUD({ room }: { room: Room }) {
               the same idleFadeClass as the fullscreen toggle next to it
               rather than sitting there permanently like the standalone
               pages' corner menu does. */}
-          <SiteNav inline fadeClassName={idleFadeClass} />
+          <SiteNav inline tone="dark" fadeClassName={idleFadeClass} />
         </div>
       </div>
 
@@ -288,7 +288,7 @@ export default function RoomHUD({ room }: { room: Room }) {
         {hasMultipleRooms ? (
           <button
             onClick={prevRoom}
-            className="mr-4 text-xs uppercase tracking-[0.25em] text-white/50 transition hover:text-white"
+            className="type-meta mr-4 text-glow/55 transition hover:text-glow"
           >
             ← Prev room
           </button>
@@ -356,13 +356,13 @@ export default function RoomHUD({ room }: { room: Room }) {
           // constant, not just non-overflowing.
           onPointerDown={handlePillPointerDown}
           onPointerUp={handlePillPointerUp}
-          className={`flex items-center gap-3 rounded-full border border-white/15 bg-black/60 px-3 py-2 transition-opacity ${idleFadeClass}`}
+          className={`flex items-center gap-3 border border-glow/15 bg-night/70 px-3 py-2 transition-opacity ${idleFadeClass}`}
         >
           {TRACKS.length > 1 && (
             <button
               onClick={prevTrack}
               aria-label="Previous track"
-              className="flex h-9 w-9 shrink-0 items-center justify-center text-base text-white/50 transition hover:text-white"
+              className="flex h-9 w-9 shrink-0 items-center justify-center text-base text-glow/55 transition hover:text-glow"
             >
               ←
             </button>
@@ -370,7 +370,7 @@ export default function RoomHUD({ room }: { room: Room }) {
 
           <button
             onClick={() => setIsPlaying(!isPlaying)}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/25 text-white/80 transition hover:border-white/70 hover:text-white"
+            className="flex h-9 w-9 shrink-0 items-center justify-center border border-glow/30 text-glow/85 transition hover:border-glow hover:text-glow"
             aria-label={isPlaying ? "Pause" : "Play"}
           >
             {isPlaying ? "❙❙" : "▶"}
@@ -384,7 +384,7 @@ export default function RoomHUD({ room }: { room: Room }) {
             <button
               onClick={nextTrack}
               aria-label="Next track"
-              className="flex h-9 w-9 shrink-0 items-center justify-center text-base text-white/50 transition hover:text-white"
+              className="flex h-9 w-9 shrink-0 items-center justify-center text-base text-glow/55 transition hover:text-glow"
             >
               →
             </button>
@@ -409,7 +409,7 @@ export default function RoomHUD({ room }: { room: Room }) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.3 }}
-                className="font-headline h-full text-[11px] uppercase tracking-[0.15em] text-white/70"
+                className="h-full font-mono text-[11px] leading-[14px] uppercase tracking-[0.08em] text-glow/80"
               >
                 <MarqueeText
                   text={track ? (track.artist ? `${track.artist} — ${track.title}` : track.title) : ""}
@@ -431,7 +431,7 @@ export default function RoomHUD({ room }: { room: Room }) {
             // otherwise also block a touch drag on this slider's thumb.
             // touch-auto opts this one control back in to its normal
             // touch behavior.
-            className="w-14 shrink-0 touch-auto accent-white/80 sm:w-20"
+            className="w-14 shrink-0 touch-auto accent-[#F6F6F1] sm:w-20"
             aria-label="Volume"
           />
         </div>
@@ -439,7 +439,7 @@ export default function RoomHUD({ room }: { room: Room }) {
         {hasMultipleRooms ? (
           <button
             onClick={nextRoom}
-            className="ml-4 text-xs uppercase tracking-[0.25em] text-white/50 transition hover:text-white"
+            className="type-meta ml-4 text-glow/55 transition hover:text-glow"
           >
             Next room →
           </button>

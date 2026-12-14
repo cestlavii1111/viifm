@@ -2,53 +2,45 @@
 
 import { motion } from "framer-motion";
 import SiteNav from "@/components/ui/SiteNav";
+import SiteFooter from "@/components/ui/SiteFooter";
 
 // Placeholder grid only — real stills/videos from the rooms and other
 // mixed-media work land here later, each slot swapped for an actual
-// <img>/<video>. The count (9) is arbitrary, just enough to show the grid
-// reads properly at a few different row counts before real content exists.
+// <img>/<video>. Square corners, no shadows; imagery can be warm and soft.
 const PLACEHOLDER_COUNT = 9;
 
 export default function GalleryPage() {
   return (
-    <main className="relative min-h-dvh w-full bg-black px-6 py-24 text-white sm:px-10">
-      <SiteNav />
+    <>
+      <main className="relative min-h-dvh bg-paper text-ink">
+        <SiteNav tone="light" />
+        <section className="mx-auto max-w-[1080px] px-6 pb-20 pt-28 sm:px-10 sm:pt-36">
+          <h1 className="type-display mb-4 text-[48px] font-bold sm:text-[72px]">Gallery</h1>
+          {/* This section's one accent: screen-blue (movies / moving image). */}
+          <p className="mb-14 inline-block bg-screen-blue px-3 py-1 type-label text-[24px] text-glow">
+            Stills + fragments
+          </p>
 
-      <motion.p
-        initial={{ opacity: 0, letterSpacing: "0.5em" }}
-        animate={{ opacity: 1, letterSpacing: "0.35em" }}
-        transition={{ duration: 1.4, ease: "easeOut" }}
-        className="font-headline mb-3 text-center text-xs uppercase text-white/50"
-      >
-        vii.fm
-      </motion.p>
-
-      <motion.h1
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1.2, delay: 0.3 }}
-        className="font-headline mb-16 text-center text-2xl text-white/90"
-      >
-        gallery
-      </motion.h1>
-
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 1, delay: 0.5 }}
-        className="mx-auto grid max-w-5xl grid-cols-2 gap-3 sm:grid-cols-3"
-      >
-        {Array.from({ length: PLACEHOLDER_COUNT }).map((_, i) => (
-          <div
-            key={i}
-            className="flex aspect-square items-center justify-center rounded-xl border border-white/10 bg-white/[0.03]"
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.8, delay: 0.2 }}
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3"
           >
-            <span className="font-headline text-[10px] uppercase tracking-[0.2em] text-white/20">
-              coming soon
-            </span>
-          </div>
-        ))}
-      </motion.div>
-    </main>
+            {Array.from({ length: PLACEHOLDER_COUNT }).map((_, i) => (
+              <figure key={i} className="flex flex-col gap-2">
+                <div className="flex aspect-square items-center justify-center bg-paper-2">
+                  <span className="type-meta text-graphite">[Coming soon]</span>
+                </div>
+                <figcaption className="type-meta text-graphite">
+                  {String(i + 1).padStart(3, "0")}
+                </figcaption>
+              </figure>
+            ))}
+          </motion.div>
+        </section>
+      </main>
+      <SiteFooter />
+    </>
   );
 }
