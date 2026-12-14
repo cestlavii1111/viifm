@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import RoomCanvas from "@/components/RoomCanvas";
 import { ROOMS } from "@/lib/rooms";
+import { TRACKS } from "@/lib/tracks";
 import { useExperience } from "@/lib/store";
 import { useVJStore, type VJParams, type WallId } from "@/lib/vj-params";
 import { Slider, BandPicker, Section } from "./controls";
+import { useVjAudioPreview } from "./useVjAudioPreview";
 
 const WALL_LABELS: Record<WallId, string> = {
   back: "Back wall",
@@ -35,6 +37,9 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
   const setGlobal = useVJStore((s) => s.setGlobal);
 
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [urlInput, setUrlInput] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const audio = useVjAudioPreview();
 
   // Seed the live-editing store from whatever's actually saved right now
   // (not the module's hardcoded DEFAULT_VJ_PARAMS), and mark it clean —
@@ -45,13 +50,15 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The preview renders the Room with no real audio — force "playing" so
-  // it doesn't ease to white, and clean up on unmount so it doesn't leak
-  // into any other page sharing this same global store.
+  // Mirrors the preview's own transport (see useVjAudioPreview) into the
+  // shared store CubeRoom reads liveness from, so pausing the loaded
+  // track actually eases the preview to white like the real Room does.
+  // Cleans up on unmount so it doesn't leak into any other page sharing
+  // this same global store.
   useEffect(() => {
-    useExperience.getState().setIsPlaying(true);
+    useExperience.getState().setIsPlaying(audio.isPlaying);
     return () => useExperience.getState().setIsPlaying(false);
-  }, []);
+  }, [audio.isPlaying]);
 
   async function handleSave() {
     setSaveState("saving");
@@ -78,15 +85,94 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
 
   return (
     <main className="ground-night flex min-h-dvh w-full flex-col bg-night text-glow lg:flex-row">
-      {/* Live preview — ambient look only (no real audio feed): confirms
-          colors, ripple, camera and post-processing react to the sliders,
-          but won't fire bass/mid/treble cues the way a real track would.
-          Open /listening-room itself to true-audio-check a saved look. */}
-      <div className="relative h-[42vh] w-full shrink-0 border-b border-paper-2/15 lg:h-dvh lg:flex-1 lg:border-b-0 lg:border-r">
-        <RoomCanvas room={ROOMS[0]} analyser={null} vjParams={params} />
-        <p className="type-meta pointer-events-none absolute bottom-4 left-4 normal-case text-paper-2/50">
-          live preview — ambient, no audio feed
-        </p>
+      {/* Live preview — plays whatever's loaded via the Source bar below
+          through the same AnalyserNode CubeRoom reads, so cues/ripple/colors
+          react to real audio while tuning. No source loaded yet = ambient
+          only (no cues firing), same as before this was added. */}
+      <div className="relative flex h-[50vh] w-full shrink-0 flex-col border-b border-paper-2/15 lg:h-dvh lg:flex-1 lg:border-b-0 lg:border-r">
+        <div className="relative flex-1">
+          <RoomCanvas room={ROOMS[0]} analyser={audio.analyser} vjParams={params} />
+          <p className="type-meta pointer-events-none absolute bottom-4 left-4 normal-case text-paper-2/50">
+            {audio.source
+              ? `${audio.isPlaying ? "playing" : "paused"} — ${audio.source.label}`
+              : "live preview — load a source below to hear it react"}
+          </p>
+        </div>
+
+        {/* Source bar */}
+        <div className="border-t border-paper-2/15 bg-night/80 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={audio.togglePlay}
+              disabled={!audio.source}
+              className="type-meta border border-paper-2/30 px-3 py-1.5 normal-case text-glow hover:border-screen-blue disabled:opacity-30"
+            >
+              {audio.isPlaying ? "pause" : "play"}
+            </button>
+            {TRACKS.map((track) => (
+              <button
+                key={track.id}
+                type="button"
+                onClick={() => audio.loadTrack(track.id, track.src, track.artist ? `${track.artist} — ${track.title}` : track.title)}
+                className={`type-meta border px-3 py-1.5 normal-case transition-colors ${
+                  audio.source?.kind === "track" && audio.source.id === track.id
+                    ? "border-screen-blue bg-screen-blue text-glow"
+                    : "border-paper-2/30 text-paper-2/70 hover:border-paper-2/60"
+                }`}
+              >
+                {track.title}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="type-meta border border-paper-2/30 px-3 py-1.5 normal-case text-paper-2/70 hover:border-paper-2/60"
+            >
+              upload a file…
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="audio/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) audio.loadFile(file);
+                e.target.value = "";
+              }}
+            />
+            <form
+              className="flex items-center gap-1"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (urlInput.trim()) audio.loadUrl(urlInput.trim());
+              }}
+            >
+              <input
+                type="url"
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                placeholder="or paste an audio link…"
+                className="w-48 border border-paper-2/30 bg-transparent px-2 py-1.5 font-mono text-xs text-glow placeholder:text-paper-2/40 focus:border-screen-blue focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="type-meta border border-paper-2/30 px-3 py-1.5 normal-case text-paper-2/70 hover:border-paper-2/60"
+              >
+                load
+              </button>
+            </form>
+          </div>
+          {audio.error && (
+            <p className="type-meta mt-2 normal-case text-signal-red">{audio.error}</p>
+          )}
+          {audio.source?.kind === "url" && !audio.error && (
+            <p className="type-meta mt-2 normal-case text-paper-2/40">
+              pasted links only drive the visualizer if that host allows cross-origin audio — it'll still play either way
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Controls */}
