@@ -16,7 +16,7 @@ const RADIUS = 9.6;
  *
  * mode:
  * - "loop"   draw, hold, erase, every 6s (hero)
- * - "signal" draws in once, holds fully lit for 10s, then a soft pulse
+ * - "signal" draws in once, finishes drawing, then a soft pulse
  *            runs from the centre down the tail, forever (landing page)
  * - "once"   draw in and stay drawn
  * - "static" no motion (favicon-ish uses, footer)
