@@ -126,21 +126,26 @@ body {
   animation: vii-spiral-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(var(--o) * 12ms);
 }
-/* Signal (landing page): draws in once, centre to tail
-   (32ms between draw steps, each dot easing in over 0.8s), then the whole
-   spiral dims and a bright pulse runs from the centre down the tail, over
-   and over, like a signal through a cable. Opacity and scale only, per the
-   kit. Timeline: draw-in done by ~3s, dim 3.0-3.6s, pulse from 3.6s;
-   pulse travels 42ms per draw step and repeats every 3.78s. */
+/* Signal (landing page).
+   1. Draw-in: centre to tail, 20ms between draw steps, each dot easing in
+      over 0.6s (fully drawn in about 2s).
+   2. Hold: the spiral stays fully lit for --vii-signal-hold (45s).
+   3. Idle pulse: no separate "dim" step. Each dot starts its pulse at full
+      brightness, so the first wave itself softly dims the spiral from the
+      centre down the tail; after that a wide, soft pulse keeps travelling
+      the same way, fading dots up to full and back down to 0.45, so the
+      spiral gently appears and disappears. 42ms per draw step, 3.78s cycle.
+   Opacity and scale only, per the kit. */
+.vii-spiral.vii-spiral--signal {
+  --vii-signal-hold: 45s;
+}
 .vii-spiral.vii-spiral--signal rect {
   animation:
-    vii-spiral-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both,
-    vii-signal-dim 0.6s ease forwards,
-    vii-signal 3.78s linear infinite;
+    vii-spiral-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both,
+    vii-signal 3.78s ease-in-out infinite;
   animation-delay:
-    calc(var(--o) * 32ms),
-    3000ms,
-    calc(3600ms + var(--o) * 42ms);
+    calc(var(--o) * 20ms),
+    calc(var(--vii-signal-hold) + var(--o) * 42ms);
 }
 .vii-spiral.vii-spiral--static rect {
   animation: none;
@@ -152,15 +157,11 @@ body {
   72% { opacity: 0; transform: scale(0.3); }
   100% { opacity: 0; transform: scale(0.3); }
 }
-@keyframes vii-signal-dim {
-  from { opacity: 1; }
-  to { opacity: 0.28; }
-}
 @keyframes vii-signal {
-  0% { opacity: 0.28; }
-  4% { opacity: 1; }
-  16% { opacity: 0.28; }
-  100% { opacity: 0.28; }
+  0% { opacity: 1; }
+  38% { opacity: 0.45; }
+  78% { opacity: 0.45; }
+  100% { opacity: 1; }
 }
 @keyframes vii-spiral-in {
   from { opacity: 0; transform: scale(0.3); }
