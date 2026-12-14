@@ -6,8 +6,9 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 
 const PAGES = [
-  { href: "/", label: "Home" },
-  { href: "/menu", label: "Menu" },
+  // "Home" is the /menu page (the hub for the rest of the site); the
+  // spiral landing page at / is only the way in.
+  { href: "/menu", label: "Home" },
   { href: "/listening-room", label: "Listening Room" },
   { href: "/gallery", label: "Gallery" },
   { href: "/contact", label: "Contact" },
