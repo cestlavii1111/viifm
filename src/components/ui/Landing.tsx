@@ -31,20 +31,12 @@ export default function Landing() {
       transition={{ duration: 0.9 }}
     >
       <Spiral mode="once" replayOnView={false} className="h-auto w-[min(50vw,200px)]" />
-      <motion.h1
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1, delay: 0.6, ease: [0.2, 0.7, 0.2, 1] }}
-        className="type-display max-w-xl text-balance text-center text-[32px] font-medium leading-[1.15] sm:text-[40px]"
-      >
-        Cinema for your ears
-      </motion.h1>
       <motion.button
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.8, delay: 0.9 }}
         onClick={handleEnter}
-        className="type-label border border-glow/40 px-10 py-2 text-[24px] text-glow transition-colors hover:bg-glow hover:text-night"
+        className="type-label px-4 py-2 text-[24px] text-glow/80 transition-colors hover:text-glow"
       >
         [Enter]
       </motion.button>
@@ -52,9 +44,9 @@ export default function Landing() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 1, delay: 1.1 }}
-        className="type-meta text-paper-2/70"
+        className="type-meta max-w-sm text-balance text-center text-paper-2/70"
       >
-        Best experienced with sound on
+        For the best experience, enable your curiosity
       </motion.p>
     </motion.div>
   );
