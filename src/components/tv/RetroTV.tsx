@@ -40,6 +40,9 @@ uniform sampler2D uVideo;
 uniform float uHasVideo;
 uniform float uScreenAspect;
 uniform float uVideoAspect;
+uniform sampler2D uChannelTex;
+uniform float uChannelMix; // 0 = picture, 1 = channel card
+uniform float uFlash;      // burst of static on a channel change
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -72,6 +75,8 @@ void main() {
   vec3 vid = texture2D(uVideo, vuv).rgb * uHasVideo + (n - 0.5) * 0.04;
 
   vec3 col = mix(staticCol, vid, uVideoMix);
+  col = mix(col, texture2D(uChannelTex, uv).rgb, uChannelMix);
+  col = mix(col, staticCol, uFlash);
   col *= 0.88 + 0.12 * sin(uv.y * 720.0);       // scanlines
   vec2 d = uv - 0.5;
   col *= 1.0 - dot(d, d) * 1.2;                  // tube vignette
@@ -93,10 +98,14 @@ function Screen({
   power,
   videoTexture,
   videoAspect,
+  channel,
+  channelTextures,
 }: {
   power: TVPower;
   videoTexture: THREE.Texture | null;
   videoAspect: number;
+  channel: number | null;
+  channelTextures: THREE.Texture[];
 }) {
   const blank = useMemo(() => new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1), []);
   const material = useMemo(
@@ -112,6 +121,9 @@ function Screen({
           uHasVideo: { value: 0 },
           uScreenAspect: { value: SCREEN_W / SCREEN_H },
           uVideoAspect: { value: 4 / 3 },
+          uChannelTex: { value: blank },
+          uChannelMix: { value: 0 },
+          uFlash: { value: 0 },
         },
       }),
     [blank]
@@ -126,11 +138,22 @@ function Screen({
     material.uniforms.uVideoAspect.value = videoAspect;
   }, [videoAspect, material]);
 
+  // Each channel change (and leaving the channels) cuts through static.
+  const firstChannel = useRef(true);
+  useEffect(() => {
+    if (channel !== null && channelTextures[channel]) material.uniforms.uChannelTex.value = channelTextures[channel];
+    if (firstChannel.current) {
+      firstChannel.current = false;
+      return;
+    }
+    material.uniforms.uFlash.value = 1;
+  }, [channel, channelTextures, material]);
+
   const lightRef = useRef<THREE.PointLight>(null);
   useFrame((_, dt) => {
     const u = material.uniforms;
     u.uTime.value += dt;
-    const targetPower = power === "off" ? 0 : 1;
+    const targetPower = power === "off" && channel === null ? 0 : 1;
     // Turning on takes ~0.6s, switching off snaps back a little faster.
     const speed = targetPower > u.uPower.value ? 1.8 : 3.2;
     u.uPower.value = THREE.MathUtils.clamp(
@@ -140,10 +163,13 @@ function Screen({
     );
     const targetMix = power === "video" ? 1 : 0;
     u.uVideoMix.value = THREE.MathUtils.damp(u.uVideoMix.value, targetMix, 10, dt);
+    u.uChannelMix.value = THREE.MathUtils.damp(u.uChannelMix.value, channel === null ? 0 : 1, 14, dt);
+    u.uFlash.value = Math.max(0, u.uFlash.value - dt * 5);
     if (lightRef.current) {
       // The tube lights the room in front of it, flickering with the static.
-      const flicker = power === "static" ? 0.85 + Math.random() * 0.3 : 1;
+      const flicker = power === "static" && channel === null ? 0.85 + Math.random() * 0.3 : 1;
       lightRef.current.intensity = u.uPower.value * 2.2 * flicker;
+      lightRef.current.color.lerpColors(SCREEN_WHITE, SCREEN_BLUE, u.uChannelMix.value);
     }
   });
 
@@ -157,6 +183,8 @@ function Screen({
   );
 }
 
+const SCREEN_WHITE = new THREE.Color("#cfdcf0");
+const SCREEN_BLUE = new THREE.Color("#2f72b5");
 const CABINET = "#cbbfa9"; // warm putty plastic
 const TRIM = "#1d1b1e";
 
@@ -184,6 +212,8 @@ export default function RetroTV({
   power,
   videoTexture,
   videoAspect,
+  channel,
+  channelTextures,
   pointer,
   onPointerOver,
   onPointerOut,
@@ -193,6 +223,8 @@ export default function RetroTV({
   power: TVPower;
   videoTexture: THREE.Texture | null;
   videoAspect: number;
+  channel: number | null;
+  channelTextures: THREE.Texture[];
   pointer: React.RefObject<{ x: number; y: number }>;
   onPointerOver: (e: ThreeEvent<PointerEvent>) => void;
   onPointerOut: (e: ThreeEvent<PointerEvent>) => void;
@@ -206,16 +238,16 @@ export default function RetroTV({
     const g = group.current;
     if (!g) return;
     const p = pointer.current ?? { x: 0.5, y: 0.5 };
-    g.rotation.y = THREE.MathUtils.damp(g.rotation.y, -0.32 + (p.x - 0.5) * 0.35, 3, dt);
-    g.rotation.x = THREE.MathUtils.damp(g.rotation.x, (p.y - 0.5) * 0.12, 3, dt);
+    // Faces the camera; only a slight lean toward the pointer.
+    g.rotation.y = THREE.MathUtils.damp(g.rotation.y, (p.x - 0.5) * 0.18, 3, dt);
+    g.rotation.x = THREE.MathUtils.damp(g.rotation.x, (p.y - 0.5) * 0.08, 3, dt);
   });
 
-  const ledOn = power !== "off";
+  const ledOn = power !== "off" || channel !== null;
 
   return (
     <group
       ref={group}
-      rotation={[0, -0.32, 0]}
       onPointerOver={onPointerOver}
       onPointerOut={onPointerOut}
       onPointerDown={onPointerDown}
@@ -231,21 +263,38 @@ export default function RetroTV({
         <boxGeometry args={[SCREEN_W + 0.2, SCREEN_H + 0.2, 0.04]} />
         <meshStandardMaterial color={TRIM} roughness={0.45} />
       </mesh>
-      <Screen power={power} videoTexture={videoTexture} videoAspect={videoAspect} />
+      <Screen
+        power={power}
+        videoTexture={videoTexture}
+        videoAspect={videoAspect}
+        channel={channel}
+        channelTextures={channelTextures}
+      />
 
       {/* control panel: channel + volume knobs, power LED, speaker slats */}
       <mesh position={[0.93, 0, FRONT_Z + 0.005]}>
         <boxGeometry args={[0.6, 1.62, 0.01]} />
         <meshStandardMaterial color="#b8ac96" roughness={0.7} />
       </mesh>
-      <Knob y={0.5} turn={power === "video" ? -Math.PI / 3 : power === "static" ? -Math.PI / 9 : 0} />
+      <Knob
+        y={0.5}
+        turn={
+          channel !== null
+            ? -(channel + 1) * (Math.PI / 4)
+            : power === "video"
+              ? -Math.PI / 3
+              : power === "static"
+                ? -Math.PI / 9
+                : 0
+        }
+      />
       <Knob y={0.08} turn={power === "video" ? Math.PI / 4 : 0} />
       <mesh position={[0.93, -0.24, FRONT_Z + 0.02]}>
         <circleGeometry args={[0.03, 20]} />
         <meshStandardMaterial
-          color={ledOn ? "#ff2d3a" : "#4a2326"}
-          emissive={ledOn ? "#ff2d3a" : "#000000"}
-          emissiveIntensity={ledOn ? 2.2 : 0}
+          color={ledOn ? "#f6f6f1" : "#3a3836"}
+          emissive={ledOn ? "#f6f6f1" : "#000000"}
+          emissiveIntensity={ledOn ? 1.6 : 0}
         />
       </mesh>
       {Array.from({ length: 6 }, (_, i) => (
