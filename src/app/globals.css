@@ -69,30 +69,46 @@ body {
   color: var(--ink);
 }
 
+/* Pages on a night ground (the landing page) mark their <main> with
+   .ground-night, which turns the whole document night too. Otherwise the
+   paper page colour shows through wherever the dark section stops: behind
+   Safari's translucent bottom toolbar, in the overscroll bounce, or below
+   100dvh once the browser bars collapse; on phones that read as a light
+   strip at the bottom of the page. */
+html:has(.ground-night),
+html:has(.ground-night) body {
+  background: var(--night);
+  color-scheme: dark;
+}
+
 body {
   font-family: var(--font-mono);
   font-size: 16px;
   line-height: 1.6;
 }
 
-/* Display type (Vii Dot Round). Weight decides the role: 700 = the one biggest headline on
-   a page, 500 = section titles, 400 = labels / nav / the name. Only ever
-   use these at 24px+. */
-.type-display {
-  font-family: "Vii Dot Round", "Doto", monospace;
-  letter-spacing: var(--track-display);
-}
-.type-label {
-  font-family: "Vii Dot Round", "Doto", monospace;
-  font-weight: 400;
-  letter-spacing: var(--track-label);
-}
-/* Small mono meta line: dates (11.03.26), EP 003, captions, credits. */
-.type-meta {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+/* In the components layer so Tailwind utilities on the same element
+   (e.g. normal-case, a colour) can still override them. */
+@layer components {
+  /* Display type (Vii Dot Round). Weight decides the role: 700 = the one biggest headline on
+     a page, 500 = section titles, 400 = labels / nav / the name. Only ever
+     use these at 24px+. */
+  .type-display {
+    font-family: "Vii Dot Round", "Doto", monospace;
+    letter-spacing: var(--track-display);
+  }
+  .type-label {
+    font-family: "Vii Dot Round", "Doto", monospace;
+    font-weight: 400;
+    letter-spacing: var(--track-label);
+  }
+  /* Small mono meta line: dates (11.03.26), EP 003, captions, credits. */
+  .type-meta {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
 }
 
 /* ---- The spiral (see components/ui/Spiral.tsx) --------------------
@@ -110,6 +126,15 @@ body {
   animation: vii-spiral-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(var(--o) * 12ms);
 }
+/* Slow hypnotic loop (landing page): same draw -> hold -> erase shape as
+   the standard loop, just slowed (a speed tweak, which the kit allows).
+   40ms between draw steps instead of 12ms, so the dots visibly ripple from
+   the centre out along the tail (~2.8s), each dot easing in over 1s;
+   holds, erases centre-first, rests, and repeats every 10s. */
+.vii-spiral.vii-spiral--slow rect {
+  animation: vii-spiral-slow 10s cubic-bezier(0.2, 0.7, 0.2, 1) infinite both;
+  animation-delay: calc(var(--o) * 40ms);
+}
 .vii-spiral.vii-spiral--static rect {
   animation: none;
 }
@@ -120,13 +145,21 @@ body {
   72% { opacity: 0; transform: scale(0.3); }
   100% { opacity: 0; transform: scale(0.3); }
 }
+@keyframes vii-spiral-slow {
+  0% { opacity: 0; transform: scale(0.3); }
+  10% { opacity: 1; transform: scale(1); }
+  58% { opacity: 1; transform: scale(1); }
+  70% { opacity: 0; transform: scale(0.3); }
+  100% { opacity: 0; transform: scale(0.3); }
+}
 @keyframes vii-spiral-in {
   from { opacity: 0; transform: scale(0.3); }
   to { opacity: 1; transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
   .vii-spiral rect,
-  .vii-spiral.vii-spiral--once rect {
+  .vii-spiral.vii-spiral--once rect,
+  .vii-spiral.vii-spiral--slow rect {
     animation: none;
   }
 }

@@ -9,7 +9,8 @@ export default function SiteFooter() {
         <Link href="/" aria-label="Vii home" className="block">
           <Spiral mode="static" className="h-8 w-8" />
         </Link>
-        <span className="type-meta text-graphite">vii.fm · LA</span>
+        {/* normal-case: the name is never written VII. */}
+        <span className="type-meta normal-case text-graphite">vii.fm · LA</span>
       </div>
     </footer>
   );

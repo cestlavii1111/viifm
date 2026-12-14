@@ -7,7 +7,8 @@ import SiteFooter from "@/components/ui/SiteFooter";
 // Placeholder grid only — real stills/videos from the rooms and other
 // mixed-media work land here later, each slot swapped for an actual
 // <img>/<video>. Square corners, no shadows; imagery can be warm and soft.
-const PLACEHOLDER_COUNT = 9;
+// 6 fills both the 2-column (phone) and 3-column (desktop) grid evenly.
+const PLACEHOLDER_COUNT = 6;
 
 export default function GalleryPage() {
   return (

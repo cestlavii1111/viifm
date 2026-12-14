@@ -20,7 +20,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0E0C10",
+  // Paper, to match most pages; the landing page and the Listening Room
+  // override this with night in their own route files.
+  themeColor: "#ECE9E2",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
