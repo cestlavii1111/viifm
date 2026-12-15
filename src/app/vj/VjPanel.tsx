@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import RoomCanvas from "@/components/RoomCanvas";
 import { ROOMS } from "@/lib/rooms";
@@ -39,8 +39,48 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [urlInput, setUrlInput] = useState("");
+  // "Focus mode": hides the whole control panel so the room fills the
+  // screen, and (where the browser allows it) requests real fullscreen
+  // too — for watching the visuals live while actually DJing, not for
+  // tuning sliders.
+  const [focusMode, setFocusMode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
   const audio = useVjAudioPreview();
+
+  const exitFocusMode = useCallback(() => {
+    setFocusMode(false);
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }, []);
+
+  const enterFocusMode = useCallback(() => {
+    setFocusMode(true);
+    // Best-effort — fullscreen can be unsupported/denied (e.g. inside an
+    // iframe); the panel still hides either way, which is the part that
+    // always works.
+    mainRef.current?.requestFullscreen?.().catch(() => {});
+  }, []);
+
+  // Keep the two in sync in both directions: pressing Escape or using the
+  // browser's own "exit fullscreen" control should also bring the panel
+  // back, and Escape should work even when fullscreen itself never
+  // actually engaged.
+  useEffect(() => {
+    function onFullscreenChange() {
+      if (!document.fullscreenElement) setFocusMode(false);
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setFocusMode(false);
+    }
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   // Seed the live-editing store from whatever's actually saved right now
   // (not the module's hardcoded DEFAULT_VJ_PARAMS), and mark it clean —
@@ -90,12 +130,21 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
   }
 
   return (
-    <main className="ground-night flex min-h-dvh w-full flex-col bg-night text-glow lg:flex-row">
+    <main
+      ref={mainRef}
+      className="ground-night flex min-h-dvh w-full flex-col bg-night text-glow lg:flex-row"
+    >
       {/* Live preview — plays whatever's loaded via the Source bar below
           through the same AnalyserNode CubeRoom reads, so cues/ripple/colors
           react to real audio while tuning. No source loaded yet = ambient
           only (no cues firing), same as before this was added. */}
-      <div className="relative flex h-[50vh] w-full shrink-0 flex-col border-b border-paper-2/15 lg:h-dvh lg:flex-1 lg:border-b-0 lg:border-r">
+      <div
+        className={`relative flex w-full shrink-0 flex-col ${
+          focusMode
+            ? "h-dvh"
+            : "h-[50vh] border-b border-paper-2/15 lg:h-dvh lg:flex-1 lg:border-b-0 lg:border-r"
+        }`}
+      >
         <div className="relative flex-1">
           <RoomCanvas room={ROOMS[0]} analyser={audio.analyser} vjParams={params} />
           <p className="type-meta pointer-events-none absolute bottom-4 left-4 normal-case text-paper-2/50">
@@ -107,9 +156,19 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
                   : `${audio.isPlaying ? "playing" : "paused"} — ${audio.source.label}`
               : "live preview — load a source below to hear it react"}
           </p>
+          {focusMode && (
+            <button
+              type="button"
+              onClick={exitFocusMode}
+              className="type-meta absolute right-4 top-4 border border-paper-2/30 bg-night/60 px-3 py-1.5 normal-case text-paper-2/60 hover:border-screen-blue hover:text-glow"
+            >
+              show controls (esc)
+            </button>
+          )}
         </div>
 
         {/* Source bar */}
+        {!focusMode && (
         <div className="border-t border-paper-2/15 bg-night/80 px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -236,13 +295,23 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             </>
           )}
         </div>
+        )}
       </div>
 
       {/* Controls */}
+      {!focusMode && (
       <div className="flex w-full flex-col lg:h-dvh lg:w-[380px] lg:shrink-0 lg:overflow-y-auto">
         <header className="flex items-center justify-between border-b border-paper-2/15 px-5 py-4">
           <h1 className="type-display text-lg font-bold normal-case">vj</h1>
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={enterFocusMode}
+              title="Hide all controls and fill the screen with just the room — Esc to come back"
+              className="type-label border border-paper-2/30 px-3 py-1.5 text-xs normal-case text-paper-2/70 transition-colors hover:border-screen-blue hover:text-glow"
+            >
+              fullscreen
+            </button>
             <button
               type="button"
               onClick={handleSave}
@@ -520,6 +589,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
           </button>
         </div>
       </div>
+      )}
     </main>
   );
 }
