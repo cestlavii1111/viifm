@@ -5,7 +5,24 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export type VjAudioSource =
   | { kind: "track"; id: string; label: string }
   | { kind: "file"; label: string }
-  | { kind: "url"; label: string };
+  | { kind: "url"; label: string }
+  | { kind: "soundcloud"; url: string; label: string };
+
+/** SoundCloud track/set pages (and their on.soundcloud.com share links)
+ *  aren't direct audio files — <audio src> can't play them at all. They
+ *  get routed to SoundCloud's own embeddable widget player instead (see
+ *  loadUrl below), which can play them but, being a separate cross-origin
+ *  iframe, can't feed the room's AnalyserNode — so unlike other pasted
+ *  links, a SoundCloud one never drives the visualizer, only plays audio
+ *  alongside the room's ambient idle look. */
+function isSoundCloudUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === "soundcloud.com" || host.endsWith(".soundcloud.com");
+  } catch {
+    return false;
+  }
+}
 
 /**
  * A standalone, simple audio chain for the /vj preview only — deliberately
@@ -88,6 +105,17 @@ export function useVjAudioPreview() {
 
   const loadUrl = useCallback((url: string) => {
     setError(null);
+
+    if (isSoundCloudUrl(url)) {
+      // Not a direct audio file — hand it to SoundCloud's own widget
+      // instead of the <audio> element, and stop whatever that element
+      // was doing (its analyser would otherwise just go on reading
+      // silence from a paused track).
+      audioRef.current?.pause();
+      setSource({ kind: "soundcloud", url, label: url });
+      return;
+    }
+
     revokePreviousObjectUrl();
     const { audio, ctx } = ensureChain();
     // Pasted links need the remote server's OK (CORS) for the analyser to

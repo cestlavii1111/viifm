@@ -46,11 +46,15 @@ export interface VJParams {
   };
   global: {
     exposure: number;
-    /** 0 = clear glass (the room's original, undiffused look) — 1 = fully
-     *  frosted glass: seams fade, color desaturates toward milky white,
-     *  the vanishing point loses contrast, and the ripple cascade spreads
-     *  into a wider, softer glow. This is the room surface's own built-in
-     *  clarity, independent of `haze` below. */
+    /** 0.5 = the room's original, unmodified look — the midpoint, not an
+     *  endpoint, so there's room to go clearer than the original design,
+     *  not just hazier than it. Toward 1: increasingly frosted glass —
+     *  seams fade, color desaturates toward milky white, the vanishing
+     *  point loses contrast, and the ripple cascade spreads into a wider,
+     *  softer glow. Toward 0: increasingly clear/vivid *beyond* the
+     *  original design — crisper seams, deeper color, more contrast, a
+     *  tighter ripple. This is the room surface's own built-in clarity,
+     *  independent of `haze` below. */
     frostedness: number;
     /** 0..1 — a separate, independent atmospheric glow/bloom in the air,
      *  on top of whatever frostedness the glass itself has. Unlike
@@ -110,11 +114,11 @@ export const DEFAULT_VJ_PARAMS: VJParams = {
   },
   global: {
     exposure: 1.0,
-    // Starts at 0 (clear) so the room's default look is unchanged from
-    // before this control existed — dialing frostedness up from here is
-    // what actually makes the room look increasingly frosted, rather than
-    // starting already partway there.
-    frostedness: 0,
+    // Starts at the midpoint (0.5) so the room's default look is exactly
+    // its original, unmodified design — dialing toward 1 frosts it,
+    // dialing toward 0 pushes it clearer/more vivid than that original
+    // design ever was.
+    frostedness: 0.5,
     // Roughly matches the old fixed bloom look (intensity 0.22,
     // threshold 0.92) so the *overall* ambient glow doesn't jump when
     // this replaces the old 3-slider bloom setup — see haze's mapping in

@@ -100,7 +100,9 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
           <RoomCanvas room={ROOMS[0]} analyser={audio.analyser} vjParams={params} />
           <p className="type-meta pointer-events-none absolute bottom-4 left-4 normal-case text-paper-2/50">
             {audio.source
-              ? `${audio.isPlaying ? "playing" : "paused"} — ${audio.source.label}`
+              ? audio.source.kind === "soundcloud"
+                ? "playing via SoundCloud — visualizer stays ambient"
+                : `${audio.isPlaying ? "playing" : "paused"} — ${audio.source.label}`
               : "live preview — load a source below to hear it react"}
           </p>
         </div>
@@ -111,7 +113,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             <button
               type="button"
               onClick={audio.togglePlay}
-              disabled={!audio.source}
+              disabled={!audio.source || audio.source.kind === "soundcloud"}
               className="type-meta border border-paper-2/30 px-3 py-1.5 normal-case text-glow hover:border-screen-blue disabled:opacity-30"
             >
               {audio.isPlaying ? "pause" : "play"}
@@ -159,8 +161,8 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
                 type="url"
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
-                placeholder="or paste an audio link…"
-                className="w-48 border border-paper-2/30 bg-transparent px-2 py-1.5 font-mono text-xs text-glow placeholder:text-paper-2/40 focus:border-screen-blue focus:outline-none"
+                placeholder="or paste a link (incl. SoundCloud)…"
+                className="w-56 border border-paper-2/30 bg-transparent px-2 py-1.5 font-mono text-xs text-glow placeholder:text-paper-2/40 focus:border-screen-blue focus:outline-none"
               />
               <button
                 type="submit"
@@ -177,6 +179,28 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             <p className="type-meta mt-2 normal-case text-paper-2/40">
               pasted links only drive the visualizer if that host allows cross-origin audio — it'll still play either way
             </p>
+          )}
+          {audio.source?.kind === "soundcloud" && (
+            <>
+              <p className="type-meta mt-2 normal-case text-paper-2/40">
+                plays through SoundCloud's own player — it can't feed the room's visualizer (no direct audio access from another site's embed), so the room stays in its ambient idle look while this plays
+              </p>
+              {/* SoundCloud's widget, not our own audio element — this is
+                  what actually plays the track. Re-mounted (via key) on
+                  every new URL so it doesn't keep an old track queued. */}
+              <iframe
+                key={audio.source.url}
+                title="SoundCloud player"
+                width="100%"
+                height="80"
+                scrolling="no"
+                allow="autoplay"
+                className="mt-2 border-0"
+                src={`https://w.soundcloud.com/player/?url=${encodeURIComponent(
+                  audio.source.url
+                )}&auto_play=true&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=false`}
+              />
+            </>
           )}
         </div>
       </div>
@@ -424,7 +448,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             max={1}
             step={0.01}
             onChange={(v) => setGlobal("frostedness", v)}
-            info="How clear vs. frosted the room's own glass looks — at 0 the walls are sharp, crisp and vividly colored (clear glass); dragging toward 1 fades the seams, softens the color toward milky white, and spreads the light ripple into a wider glow (frosted glass). This changes the room's surface itself."
+            info="0.50 (the middle) is the room's original look, unchanged. Drag toward 1 to fade the seams, soften the color toward milky white, and spread the light ripple into a wider glow — frosted glass. Drag toward 0 to go the other way: sharper seams, deeper color, more contrast — clearer and more vivid than the room's original design ever was."
           />
           <Slider
             label="Haze"
