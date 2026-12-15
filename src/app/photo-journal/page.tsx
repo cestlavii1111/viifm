@@ -10,7 +10,7 @@ import SiteFooter from "@/components/ui/SiteFooter";
 // 6 fills both the 2-column (phone) and 3-column (desktop) grid evenly.
 const PLACEHOLDER_COUNT = 6;
 
-export default function GalleryPage() {
+export default function PhotoJournalPage() {
   return (
     <>
       <main className="relative min-h-dvh bg-paper text-ink">

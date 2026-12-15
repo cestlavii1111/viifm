@@ -13,7 +13,7 @@ import { TRACKS } from "@/lib/tracks";
 // else on the site is reached from here.
 const ITEMS = [
   { href: "/listening-room", label: "Listening Room" },
-  { href: "/gallery", label: "Photo Journal" },
+  { href: "/photo-journal", label: "Photo Journal" },
   { href: "/about", label: "About" },
 ];
 
