@@ -79,19 +79,26 @@ export async function saveVJParams(params: VJParams): Promise<void> {
     // found" on a key that doesn't exist yet instead of creating it — so
     // try "update" first (the common case, once a look's been saved once)
     // and fall back to "create" only on that specific not-found error.
+    // Diagnostic note: if "update" keeps 404ing even once the key visibly
+    // exists in the dashboard, something odd is going on (stale read,
+    // wrong store id, token/store mismatch) — surfacing BOTH attempts'
+    // raw responses here (temporarily) so that's actually visible instead
+    // of only ever showing the fallback's own error.
     let res = await write("update");
     if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      const looksMissing = res.status === 404 && /not.?found/i.test(body);
+      const updateBody = await res.text().catch(() => "");
+      const looksMissing = res.status === 404 && /not.?found/i.test(updateBody);
       if (looksMissing) {
-        res = await write("create");
-      } else {
-        throw new Error(`Global Config write failed (${res.status}): ${body}`);
+        const createRes = await write("create");
+        if (!createRes.ok) {
+          const createBody = await createRes.text().catch(() => "");
+          throw new Error(
+            `Global Config write failed — update: (${res.status}) ${updateBody} | create: (${createRes.status}) ${createBody}`
+          );
+        }
+        return;
       }
-    }
-    if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      throw new Error(`Global Config write failed (${res.status}): ${body}`);
+      throw new Error(`Global Config write failed (${res.status}): ${updateBody}`);
     }
     return;
   }
