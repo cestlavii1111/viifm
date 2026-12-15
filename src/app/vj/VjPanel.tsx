@@ -102,7 +102,9 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             {audio.source
               ? audio.source.kind === "soundcloud"
                 ? "playing via SoundCloud — visualizer stays ambient"
-                : `${audio.isPlaying ? "playing" : "paused"} — ${audio.source.label}`
+                : audio.source.kind === "live"
+                  ? `listening live — ${audio.source.label}`
+                  : `${audio.isPlaying ? "playing" : "paused"} — ${audio.source.label}`
               : "live preview — load a source below to hear it react"}
           </p>
         </div>
@@ -116,7 +118,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
               disabled={!audio.source || audio.source.kind === "soundcloud"}
               className="type-meta border border-paper-2/30 px-3 py-1.5 normal-case text-glow hover:border-screen-blue disabled:opacity-30"
             >
-              {audio.isPlaying ? "pause" : "play"}
+              {audio.source?.kind === "live" ? "stop" : audio.isPlaying ? "pause" : "play"}
             </button>
             {TRACKS.map((track) => (
               <button
@@ -171,6 +173,32 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
                 load
               </button>
             </form>
+            <button
+              type="button"
+              onClick={() => audio.requestDevices()}
+              className="type-meta border border-paper-2/30 px-3 py-1.5 normal-case text-paper-2/70 hover:border-paper-2/60"
+            >
+              listen to a live input…
+            </button>
+            {audio.devices.length > 0 && (
+              <select
+                value={audio.source?.kind === "live" ? audio.source.deviceId : ""}
+                onChange={(e) => {
+                  const dev = audio.devices.find((d) => d.deviceId === e.target.value);
+                  if (dev) audio.loadLiveInput(dev.deviceId, dev.label);
+                }}
+                className="type-meta border border-paper-2/30 bg-night px-2 py-1.5 normal-case text-glow focus:border-screen-blue focus:outline-none"
+              >
+                <option value="" disabled>
+                  choose an input…
+                </option>
+                {audio.devices.map((d) => (
+                  <option key={d.deviceId} value={d.deviceId}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
           {audio.error && (
             <p className="type-meta mt-2 normal-case text-signal-red">{audio.error}</p>
@@ -178,6 +206,11 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
           {audio.source?.kind === "url" && !audio.error && (
             <p className="type-meta mt-2 normal-case text-paper-2/40">
               pasted links only drive the visualizer if that host allows cross-origin audio — it'll still play either way
+            </p>
+          )}
+          {audio.source?.kind === "live" && (
+            <p className="type-meta mt-2 normal-case text-paper-2/40">
+              listening to &ldquo;{audio.source.label}&rdquo; live — for Traktor or another app's audio, route its output to a virtual input device (e.g. BlackHole 2ch) first, then pick that device here instead of a physical mic
             </p>
           )}
           {audio.source?.kind === "soundcloud" && (

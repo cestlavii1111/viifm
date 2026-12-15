@@ -6,7 +6,16 @@ export type VjAudioSource =
   | { kind: "track"; id: string; label: string }
   | { kind: "file"; label: string }
   | { kind: "url"; label: string }
-  | { kind: "soundcloud"; url: string; label: string };
+  | { kind: "soundcloud"; url: string; label: string }
+  | { kind: "live"; deviceId: string; label: string };
+
+/** A pickable input device for "Live input" — e.g. a mic, or a virtual
+ *  loopback device like BlackHole 2ch carrying another app's (Traktor's,
+ *  etc.) audio output. */
+export interface VjInputDevice {
+  deviceId: string;
+  label: string;
+}
 
 /** SoundCloud track/set pages (and their on.soundcloud.com share links)
  *  aren't direct audio files — <audio src> can't play them at all. They
@@ -38,11 +47,14 @@ export function useVjAudioPreview() {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
   const objectUrlRef = useRef<string | null>(null);
+  const liveStreamRef = useRef<MediaStream | null>(null);
+  const liveSourceNodeRef = useRef<MediaStreamAudioSourceNode | null>(null);
 
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
   const [source, setSource] = useState<VjAudioSource | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [devices, setDevices] = useState<VjInputDevice[]>([]);
 
   // Built lazily, inside a user gesture (a click handler calling loadX),
   // so the browser's autoplay/AudioContext policies don't block it.
@@ -79,8 +91,16 @@ export function useVjAudioPreview() {
     }
   }
 
+  function stopLiveInput() {
+    liveSourceNodeRef.current?.disconnect();
+    liveSourceNodeRef.current = null;
+    liveStreamRef.current?.getTracks().forEach((t) => t.stop());
+    liveStreamRef.current = null;
+  }
+
   const loadTrack = useCallback((id: string, src: string, label: string) => {
     setError(null);
+    stopLiveInput();
     revokePreviousObjectUrl();
     const { audio, ctx } = ensureChain();
     audio.crossOrigin = null; // same-origin site track — no CORS needed
@@ -92,6 +112,7 @@ export function useVjAudioPreview() {
 
   const loadFile = useCallback((file: File) => {
     setError(null);
+    stopLiveInput();
     revokePreviousObjectUrl();
     const { audio, ctx } = ensureChain();
     const url = URL.createObjectURL(file);
@@ -105,6 +126,7 @@ export function useVjAudioPreview() {
 
   const loadUrl = useCallback((url: string) => {
     setError(null);
+    stopLiveInput();
 
     if (isSoundCloudUrl(url)) {
       // Not a direct audio file — hand it to SoundCloud's own widget
@@ -130,7 +152,71 @@ export function useVjAudioPreview() {
     setSource({ kind: "url", label: url });
   }, []);
 
+  // Asks for mic/input permission (needed before device *labels* are
+  // visible — browsers hide them until a grant exists) and lists every
+  // available input, so a loopback device like "BlackHole 2ch" can be
+  // picked out from a laptop's built-in mic rather than defaulting to it.
+  const requestDevices = useCallback(async () => {
+    setError(null);
+    try {
+      const perm = await navigator.mediaDevices.getUserMedia({ audio: true });
+      perm.getTracks().forEach((t) => t.stop()); // just needed it for the permission grant
+      const all = await navigator.mediaDevices.enumerateDevices();
+      const inputs = all
+        .filter((d) => d.kind === "audioinput")
+        .map((d) => ({ deviceId: d.deviceId, label: d.label || "Input device" }));
+      setDevices(inputs);
+    } catch {
+      setError("Couldn't access audio input devices — check mic/input permission in your browser settings.");
+    }
+  }, []);
+
+  // Live input (a mic, or a virtual loopback device like BlackHole 2ch
+  // carrying Traktor's or another app's output) — feeds the same
+  // AnalyserNode as every other source, but is deliberately NOT connected
+  // to ctx.destination: this is for driving the visualizer only, not
+  // playback, since the point is to watch the room react to audio you're
+  // already hearing through your own speakers/interface, not pipe it back
+  // out through the browser tab too (which would just echo/double it).
+  const loadLiveInput = useCallback((deviceId: string, label: string) => {
+    setError(null);
+    revokePreviousObjectUrl();
+    audioRef.current?.pause();
+    stopLiveInput();
+    const { ctx } = ensureChain();
+
+    navigator.mediaDevices
+      .getUserMedia({
+        audio: {
+          deviceId: { exact: deviceId },
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+      })
+      .then((stream) => {
+        ctx.resume();
+        const node = ctx.createMediaStreamSource(stream);
+        if (analyserRef.current) node.connect(analyserRef.current);
+        liveStreamRef.current = stream;
+        liveSourceNodeRef.current = node;
+        setSource({ kind: "live", deviceId, label });
+        setIsPlaying(true);
+      })
+      .catch(() => setError("Couldn't open that input device."));
+  }, []);
+
   const togglePlay = useCallback(() => {
+    // There's no meaningful "pause" for a live input feed — the one
+    // action available is to stop listening to it entirely.
+    setSource((current) => {
+      if (current?.kind === "live") {
+        stopLiveInput();
+        setIsPlaying(false);
+        return null;
+      }
+      return current;
+    });
     const audio = audioRef.current;
     if (!audio || !audio.src) return;
     if (audio.paused) {
@@ -144,10 +230,23 @@ export function useVjAudioPreview() {
   useEffect(() => {
     return () => {
       revokePreviousObjectUrl();
+      stopLiveInput();
       audioRef.current?.pause();
       ctxRef.current?.close().catch(() => {});
     };
   }, []);
 
-  return { analyser, source, isPlaying, error, loadTrack, loadFile, loadUrl, togglePlay };
+  return {
+    analyser,
+    source,
+    isPlaying,
+    error,
+    devices,
+    loadTrack,
+    loadFile,
+    loadUrl,
+    loadLiveInput,
+    requestDevices,
+    togglePlay,
+  };
 }
