@@ -10,7 +10,7 @@ const PAGES = [
   // spiral landing page at / is only the way in.
   { href: "/menu", label: "Home" },
   { href: "/listening-room", label: "Listening Room" },
-  { href: "/gallery", label: "Gallery" },
+  { href: "/gallery", label: "Photo Journal" },
   { href: "/about", label: "About" },
 ];
 

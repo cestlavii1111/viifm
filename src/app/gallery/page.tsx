@@ -16,7 +16,7 @@ export default function GalleryPage() {
       <main className="relative min-h-dvh bg-paper text-ink">
         <SiteNav tone="light" />
         <section className="mx-auto max-w-[1080px] px-6 pb-20 pt-28 sm:px-10 sm:pt-36">
-          <h1 className="type-display mb-4 text-[48px] font-bold sm:text-[72px]">Gallery</h1>
+          <h1 className="type-display mb-4 text-[48px] font-bold sm:text-[72px]">Photo Journal</h1>
           {/* This section's one accent: screen-blue (movies / moving image). */}
           <p className="mb-14 inline-block bg-screen-blue px-3 py-1 type-label text-[24px] text-glow">
             Stills + fragments
