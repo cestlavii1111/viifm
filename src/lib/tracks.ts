@@ -15,29 +15,9 @@ export interface Track {
  * here without touching the visuals at all.
  */
 export const TRACKS: Track[] = [
-  { id: "kimpton", title: "Kimpton", src: "/audio/kimpton.mp3" },
   {
-    id: "too-much-money",
-    title: "Too Much Money",
-    artist: "Automatic",
-    src: "/audio/automatic-too-much-money.mp3",
-  },
-  {
-    id: "house-fire",
-    title: "House Fire",
-    artist: "Deki Alem",
-    src: "/audio/deki-alem-house-fire.mp3",
-  },
-  {
-    id: "deeper-transformation",
-    title: "Deeper Transformation",
-    artist: "Supernova",
-    src: "/audio/supernova-deeper-transformation.mp3",
-  },
-  {
-    id: "snarez",
-    title: "Snarez",
-    artist: "Frog Family",
-    src: "/audio/frog-family-snarez.mp3",
+    id: "orange-juice-is-yellow",
+    title: "Orange Juice Is Yellow",
+    src: "/audio/orange-juice-is-yellow.mp3",
   },
 ];
