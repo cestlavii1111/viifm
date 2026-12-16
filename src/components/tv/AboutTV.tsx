@@ -381,22 +381,37 @@ export default function AboutTV({ channels }: { channels: Channel[] }) {
   const hint = !on
     ? canHover
       ? "Point at the screen to switch it on"
-      : "Tap the screen to switch it on"
+      : "Tap to switch on"
     : channel === null
       ? canHover
         ? "Click the screen to play · or change the channel"
-        : "Tap the screen to play · swipe to change channels"
+        : "Tap to play · swipe for channels"
       : channel === 0
         ? `${tap} to ${playing ? "pause" : "play"}`
-        : `${tap} the screen to open ${channels[channel - 1].label}`;
+        : canHover
+          ? `Click the screen to open ${channels[channel - 1].label}`
+          : `Tap to open ${channels[channel - 1].label}`;
+
+  // The hint lives inside the screen, like a TV's on-screen menu: always
+  // shown while the screen is off (it's the only cue), otherwise shown for
+  // a few seconds after each change and then faded out.
+  const [hintShown, setHintShown] = useState(true);
+  useEffect(() => {
+    setHintShown(true);
+    if (!on) return;
+    const t = setTimeout(() => setHintShown(false), 3500);
+    return () => clearTimeout(t);
+  }, [hint, on]);
 
   const keyBase =
-    "flex h-11 min-w-11 items-center justify-center border px-3 transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-glow";
+    "flex h-[38px] min-w-[38px] items-center justify-center border px-3 transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-glow";
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex min-h-0 w-full flex-1 flex-col items-center">
+      {/* The screen takes whatever height is left (a size container), at 4:3. */}
+      <div className="relative flex min-h-0 w-full flex-1 items-center justify-center [container-type:size]">
       <div
-        className="relative aspect-[4/3] w-[min(100%,calc(66dvh*4/3))] touch-pan-y"
+        className="relative aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))] touch-pan-y"
         // Swipe left/right on the TV to change channels (touch and pen).
         onPointerDown={(e) => {
           if (e.pointerType !== "mouse") swipe.current = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -444,19 +459,24 @@ export default function AboutTV({ channels }: { channels: Channel[] }) {
             onClick={handleClick}
           />
         </Canvas>
+
+        {/* on-screen hint (a real button that acts as OK) */}
+        <button
+          type="button"
+          onClick={ok}
+          aria-live="polite"
+          className={`type-meta absolute inset-x-0 bottom-[7%] z-10 mx-auto w-fit max-w-[86%] bg-night/80 max-sm:text-[11px] px-3 py-1.5 text-center text-glow/80 transition-opacity duration-500 hover:text-glow focus-visible:opacity-100 ${
+            hintShown ? "opacity-100" : "pointer-events-none opacity-0"
+          }`}
+        >
+          {hint}
+        </button>
+      </div>
       </div>
 
-      <button
-        type="button"
-        onClick={ok}
-        aria-live="polite"
-        className="type-meta mt-3 min-h-11 px-3 text-glow/60 transition-colors hover:text-glow focus-visible:text-glow"
-      >
-        {hint}
-      </button>
 
       {/* The remote: ◀ 00 01 02 03 ▶ */}
-      <div role="group" aria-label="Remote" className="mt-6 flex items-center gap-2 font-mono text-[14px]">
+      <div role="group" aria-label="Remote" className="mt-4 flex shrink-0 items-center gap-2 font-mono text-[14px]">
         <button
           type="button"
           aria-label="Channel down"

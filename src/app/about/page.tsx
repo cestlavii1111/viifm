@@ -13,28 +13,32 @@ const CHANNELS: Channel[] = [
 
 export default function AboutPage() {
   return (
-    // Sticky-footer layout: at least one screen tall, footer at the bottom
-    // of it; scrolls only when the content is longer than the screen.
-    <div className="ground-night flex min-h-dvh flex-col overflow-x-clip bg-night text-glow">
-      <main className="relative flex-1">
+    // One screen, no scrolling: the screen takes whatever height the remote
+    // and footer leave (min height so very short windows can still scroll).
+    <div className="ground-night flex h-dvh min-h-[560px] flex-col overflow-clip bg-night text-glow">
+      <main className="relative flex min-h-0 flex-1 flex-col">
         <SiteNav tone="dark" />
-        <section className="mx-auto w-full max-w-[1080px] px-6 pb-16 pt-20 sm:px-10 sm:pt-24">
-          {/* No visible title: the TV is the page. Kept for screen readers. */}
+        <section className="mx-auto flex min-h-0 w-full max-w-[1080px] flex-1 flex-col px-6 pb-5 pt-20 sm:px-10 sm:pt-24">
+          {/* No visible title: the screen is the page. Kept for screen readers. */}
           <h1 className="sr-only">About Vii</h1>
           <AboutTV channels={CHANNELS} />
-          <p className="type-meta mt-10 text-center text-glow/45">
-            Video creative{" "}
-            {/* Roboto Mono's * sits high; nudge it to the middle of the caps, like the old + */}
-            <span aria-hidden className="relative top-[0.14em]">*</span>
-            <span className="sr-only">and</span> curator
-          </p>
-          <p className="type-meta mt-3 flex items-center justify-center gap-2 text-glow/45">
-            <WireGlobe className="h-[18px] w-[18px]" />
-            Los Angeles
-          </p>
         </section>
       </main>
-      <SiteFooter tone="dark" />
+      <SiteFooter tone="dark" compact>
+        <p className="type-meta flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <span>
+            Video creative{" "}
+            {/* Roboto Mono's * sits high; nudge it to the middle of the caps */}
+            <span aria-hidden className="relative top-[0.14em]">*</span>
+            <span className="sr-only">and</span> curator
+          </span>
+          <span aria-hidden className="hidden sm:inline">·</span>
+          <span className="flex items-center gap-2">
+            <WireGlobe className="h-[18px] w-[18px]" />
+            Los Angeles
+          </span>
+        </p>
+      </SiteFooter>
     </div>
   );
 }
