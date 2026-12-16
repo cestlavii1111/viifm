@@ -12,7 +12,7 @@ import "./globals.css";
 // Site-wide defaults — the Listening Room overrides these with its own
 // metadata (see src/app/listening-room/layout.tsx).
 export const metadata: Metadata = {
-  title: "Vii* · vii.fm",
+  title: "Vii*",
   description:
     "A digital garden: an evolving installation space of interactive rooms, each its own performance.",
 };

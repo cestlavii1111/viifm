@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
-  title: "About · vii.fm",
+  title: "About · Vii*",
   description: "Switch on the TV to meet Vii — plus where to find her.",
 };
 

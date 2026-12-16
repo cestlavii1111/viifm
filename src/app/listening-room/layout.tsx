@@ -4,7 +4,7 @@ import type { Metadata, Viewport } from "next";
 // subtree — Next.js merges a nested segment's metadata/viewport over its
 // parent's, so Gallery/Contact/the landing page are unaffected.
 export const metadata: Metadata = {
-  title: "vii.fm — cinema for your ears — Listening Room",
+  title: "Listening Room · Vii*",
   description:
     "An audio-visual installation room: an evolving soundscape you steer by looking around.",
   // iPhone/iPad Safari has no Fullscreen API for arbitrary page elements —
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "vii.fm",
+    title: "Vii*",
   },
 };
 

@@ -5,7 +5,7 @@ import type { Metadata, Viewport } from "next";
 // URL some other way. This is not real access control on its own — the
 // passphrase gate (see page.tsx) is what actually protects it.
 export const metadata: Metadata = {
-  title: "vj — vii.fm",
+  title: "vj · Vii*",
   robots: { index: false, follow: false, nocache: true },
 };
 

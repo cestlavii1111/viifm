@@ -7,6 +7,7 @@ import { useExperience } from "@/lib/store";
 import { ROOMS } from "@/lib/rooms";
 import { TRACKS } from "@/lib/tracks";
 import { useFullscreen } from "@/lib/use-fullscreen";
+import Spiral from "@/components/ui/Spiral";
 import SiteNav from "@/components/ui/SiteNav";
 
 // How fast the ticker scrolls once a title is long enough to overflow its
@@ -180,11 +181,8 @@ export default function RoomHUD({ room }: { room: Room }) {
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.5 }}
           >
-            {/* normal-case: the subtitle is "vii.fm", and the name is never
-                written VII. */}
-            <p className="type-meta normal-case text-glow/50">
-              {room.subtitle}
-            </p>
+            {/* The small spiral stands in for the name (no "vii.fm" text). */}
+            <Spiral mode="static" label="Vii" className="h-8 w-8 text-glow/60" />
           </motion.div>
         </AnimatePresence>
 

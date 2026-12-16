@@ -1,5 +1,6 @@
 "use client";
 
+import { SPIRAL_CELLS } from "@/lib/spiral-cells";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
@@ -25,6 +26,22 @@ function toTexture(c: HTMLCanvasElement) {
   return t;
 }
 
+/** The spiral mark, drawn from its cell data at `size` px wide (tight
+ *  bounds), top-left at (x, y), in the current fill colour. */
+function drawSpiral(g: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  const k = size / 810.3;
+  const cell = 34.7 * k;
+  const r = 9.6 * k;
+  for (const [col, row] of SPIRAL_CELLS) {
+    const cx = x + (38 + col * 36.93 - 38) * k;
+    const cy = y + (38 + row * 36.93 - 185.7) * k;
+    g.beginPath();
+    if (typeof g.roundRect === "function") g.roundRect(cx, cy, cell, cell, r);
+    else g.rect(cx, cy, cell, cell);
+    g.fill();
+  }
+}
+
 /** A link channel's card: screen-blue, number + name in Vii Dot Round, handle in mono. */
 function drawChannelCard(ch: Channel, number: number) {
   const { c, g } = newCard();
@@ -46,10 +63,10 @@ function drawChannelCard(ch: Channel, number: number) {
   g.fillText(ch.label, W / 2, 410);
   g.font = '400 46px "Roboto Mono", monospace';
   g.fillText(ch.value, W / 2, 500);
-  g.font = '400 30px "Roboto Mono", monospace';
-  g.textAlign = "right";
+  // The small spiral in the corner (stands in for the name).
   g.globalAlpha = 0.7;
-  g.fillText("vii.fm", W - 90, H - 80);
+  drawSpiral(g, W - 90 - 56, H - 80 - 46, 56);
+  g.globalAlpha = 1;
   return toTexture(c);
 }
 

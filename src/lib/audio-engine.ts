@@ -505,7 +505,11 @@ export function useMediaSessionControls(
   useEffect(() => {
     if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
     navigator.mediaSession.metadata = track
-      ? new MediaMetadata({ title: track.title, artist: track.artist ?? "vii.fm" })
+      ? new MediaMetadata({
+          title: track.title,
+          artist: track.artist ?? "Vii*",
+          artwork: [{ src: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+        })
       : null;
     navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
   }, [track, isPlaying]);

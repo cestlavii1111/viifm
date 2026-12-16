@@ -63,7 +63,7 @@ export default function MenuPage() {
           </ul>
         </nav>
       </main>
-      <SiteFooter />
+      <SiteFooter showName />
     </div>
   );
 }
