@@ -404,7 +404,7 @@ export default function AboutTV({ channels }: { channels: Channel[] }) {
           className="pointer-events-none absolute -inset-x-[45%] -inset-y-[40%] blur-3xl"
         />
         <Canvas
-          className="!absolute inset-0 bg-night"
+          className="!absolute inset-0"
           dpr={[1, 2]}
           orthographic
           camera={{ position: [0, 0, 5], zoom: 1 }}

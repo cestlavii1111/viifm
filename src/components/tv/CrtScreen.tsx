@@ -56,7 +56,11 @@ vec2 barrel(vec2 uv) {
 
 void main() {
   vec2 uv = barrel(vUv);
-  float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+  // The curved tube's edge, softened over a few pixels so it isn't jagged.
+  // Outside it the canvas is see-through: no black frame, just the tube.
+  const float E = 0.004;
+  float inside = smoothstep(0.0, E, uv.x) * smoothstep(0.0, E, 1.0 - uv.x)
+               * smoothstep(0.0, E, uv.y) * smoothstep(0.0, E, 1.0 - uv.y);
 
   // Static: chunky grain refreshed 24x a second, with a slow rolling bar.
   float frame = floor(uTime * 24.0);
@@ -90,7 +94,8 @@ void main() {
   vec3 glass = vec3(0.03, 0.033, 0.036)
     + 0.05 * smoothstep(0.55, 0.0, length((vUv - vec2(0.28, 0.78)) * vec2(1.0, 1.6)));
   col = max(col, glass * (1.0 - band * h));
-  gl_FragColor = vec4(mix(glass, col, inside), 1.0);
+  // Premultiplied: the tube's own colour, fading to nothing past its edge.
+  gl_FragColor = vec4(col * inside, inside);
 }`;
 
 export default function CrtScreen({
@@ -126,6 +131,9 @@ export default function CrtScreen({
       new THREE.ShaderMaterial({
         vertexShader: screenVertex,
         fragmentShader: screenFragment,
+        transparent: true,
+        premultipliedAlpha: true,
+        depthWrite: false,
         uniforms: {
           uTime: { value: 0 },
           uPower: { value: 0 },
