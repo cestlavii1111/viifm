@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
-import { ContactShadows } from "@react-three/drei";
+import { Canvas, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
-import RetroTV, { type TVPower } from "@/components/tv/RetroTV";
+import CrtScreen, { type TVPower } from "@/components/tv/CrtScreen";
 
 /** Swap this file for the real recording (any aspect; it's cropped to 4:3). */
 const VIDEO_SRC = "/about/vii-tv.mp4";
@@ -12,24 +11,6 @@ const VIDEO_SRC = "/about/vii-tv.mp4";
 export type Channel = { label: string; value: string; href: string };
 
 const pad = (n: number) => String(n).padStart(2, "0");
-
-/** Pull the camera back on narrow screens so the whole TV stays in frame. */
-function FitCamera() {
-  const { camera, size } = useThree();
-  useEffect(() => {
-    const cam = camera as THREE.PerspectiveCamera;
-    const aspect = size.width / size.height;
-    const halfFov = THREE.MathUtils.degToRad(cam.fov / 2);
-    const needW = 3.75; // TV width plus room for its lean
-    const needH = 3.35; // shell + pedestal + a little floor
-    const zForW = needW / (2 * Math.tan(halfFov) * aspect);
-    const zForH = needH / (2 * Math.tan(halfFov));
-    cam.position.set(0, -0.05, Math.max(zForW, zForH));
-    cam.lookAt(0, -0.2, 0);
-    cam.updateProjectionMatrix();
-  }, [camera, size]);
-  return null;
-}
 
 function newCard() {
   const c = document.createElement("canvas");
@@ -114,7 +95,6 @@ export default function AboutTV({ channels }: { channels: Channel[] }) {
   const channelRef = useRef<number | null>(null);
   const hovering = useRef(false);
   const lastPointerType = useRef<string>("mouse");
-  const pointer = useRef({ x: 0.5, y: 0.5 });
   const swipe = useRef<{ x: number; y: number; t: number } | null>(null);
   const swallowClickUntil = useRef(0);
   const osdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -321,8 +301,8 @@ export default function AboutTV({ channels }: { channels: Channel[] }) {
   const tap = canHover ? "Click" : "Tap";
   const hint = !on
     ? canHover
-      ? "Point at the TV to switch it on"
-      : "Tap the TV to switch it on"
+      ? "Point at the screen to switch it on"
+      : "Tap the screen to switch it on"
     : channel === null
       ? canHover
         ? "Click the screen to play · or change the channel"
@@ -337,12 +317,7 @@ export default function AboutTV({ channels }: { channels: Channel[] }) {
   return (
     <div className="flex flex-col items-center">
       <div
-        className="relative h-[clamp(320px,100vw,74dvh)] w-full max-w-[1200px] touch-pan-y sm:h-[72dvh] sm:min-h-[460px]"
-        onPointerMove={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          pointer.current = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
-        }}
-        onPointerLeave={() => (pointer.current = { x: 0.5, y: 0.5 })}
+        className="relative aspect-[4/3] w-[min(100%,calc(66dvh*4/3))] touch-pan-y bg-night"
         // Swipe left/right on the TV to change channels (touch and pen).
         onPointerDown={(e) => {
           if (e.pointerType !== "mouse") swipe.current = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -362,18 +337,14 @@ export default function AboutTV({ channels }: { channels: Channel[] }) {
       >
         <Canvas
           dpr={[1, 2]}
-          camera={{ fov: 32, position: [0, 0.6, 8] }}
+          orthographic
+          camera={{ position: [0, 0, 5], zoom: 1 }}
           onPointerMissed={() => {
             if (channelRef.current === null) setPower(false);
           }}
-          aria-label="A retro TV. Channel 00 plays a recording from Vii; the other channels are where to find her."
+          aria-label="A TV screen. Channel 00 plays a recording from Vii; the other channels are where to find her."
         >
-          <color attach="background" args={["#0e0c10"]} />
-          <FitCamera />
-          <ambientLight intensity={0.35} />
-          <directionalLight position={[-3, 4, 5]} intensity={1.4} color="#fff2df" />
-          <directionalLight position={[4, 2, -3]} intensity={0.5} color="#9fb4d6" />
-          <RetroTV
+          <CrtScreen
             power={tvPower}
             videoTexture={texture}
             videoAspect={videoAspect}
@@ -381,14 +352,11 @@ export default function AboutTV({ channels }: { channels: Channel[] }) {
             channelTextures={cards}
             osdTexture={osd}
             osdVisible={on && channel === 0 && (osdFresh || !playing)}
-            channelKnob={on ? channel : null}
-            pointer={pointer}
             onPointerOver={handleOver}
             onPointerOut={handleOut}
             onPointerDown={handleDown}
             onClick={handleClick}
           />
-          <ContactShadows position={[0, -1.47, 0]} opacity={0.55} scale={7} blur={2.4} far={2} />
         </Canvas>
       </div>
 
