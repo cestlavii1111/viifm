@@ -13,8 +13,10 @@ const CHANNELS: Channel[] = [
 
 export default function AboutPage() {
   return (
-    <div className="ground-night min-h-dvh overflow-x-clip bg-night text-glow">
-      <main className="relative">
+    // Sticky-footer layout: at least one screen tall, footer at the bottom
+    // of it; scrolls only when the content is longer than the screen.
+    <div className="ground-night flex min-h-dvh flex-col overflow-x-clip bg-night text-glow">
+      <main className="relative flex-1">
         <SiteNav tone="dark" />
         <section className="mx-auto w-full max-w-[1080px] px-6 pb-16 pt-20 sm:px-10 sm:pt-24">
           {/* No visible title: the TV is the page. Kept for screen readers. */}

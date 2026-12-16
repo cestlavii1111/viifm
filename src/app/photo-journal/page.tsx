@@ -12,8 +12,10 @@ const PLACEHOLDER_COUNT = 6;
 
 export default function PhotoJournalPage() {
   return (
-    <>
-      <main className="relative min-h-dvh bg-paper text-ink">
+    // Sticky-footer layout: at least one screen tall, footer at the bottom
+    // of it; scrolls only when the content is longer than the screen.
+    <div className="flex min-h-dvh flex-col bg-paper text-ink">
+      <main className="relative flex-1">
         <SiteNav tone="light" />
         <section className="mx-auto max-w-[1080px] px-6 pb-20 pt-28 sm:px-10 sm:pt-36">
           <h1 className="type-display mb-4 text-[48px] font-bold sm:text-[72px]">Photo Journal</h1>
@@ -42,6 +44,6 @@ export default function PhotoJournalPage() {
         </section>
       </main>
       <SiteFooter />
-    </>
+    </div>
   );
 }
