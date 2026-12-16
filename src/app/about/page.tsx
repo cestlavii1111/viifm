@@ -13,7 +13,7 @@ const CHANNELS: Channel[] = [
 
 export default function AboutPage() {
   return (
-    <div className="ground-night min-h-dvh bg-night text-glow">
+    <div className="ground-night min-h-dvh overflow-x-clip bg-night text-glow">
       <main className="relative">
         <SiteNav tone="dark" />
         <section className="mx-auto w-full max-w-[1080px] px-6 pb-16 pt-20 sm:px-10 sm:pt-24">

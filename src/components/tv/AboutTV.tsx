@@ -295,6 +295,68 @@ export default function AboutTV({ channels }: { channels: Channel[] }) {
 
   useEffect(() => () => void (document.body.style.cursor = ""), []);
 
+  // ---- light spill ---------------------------------------------------------
+  // The picture lights the dark page around it, like a TV in a dark room:
+  // cool grey flicker on static, screen-blue on a link channel, and the
+  // recording's own average colour on CH 00 (sampled from a tiny copy of
+  // the frame a few times a second). Off = no light.
+  const spillRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = spillRef.current;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const sample = document.createElement("canvas");
+    sample.width = 16;
+    sample.height = 12;
+    const sg = sample.getContext("2d", { willReadFrequently: true });
+    const cur = { r: 0, g: 0, b: 0, a: 0 };
+    const vid = { r: 120, g: 120, b: 120 };
+    let frame = 0;
+    let flicker = 1;
+    let raf = 0;
+    const tick = () => {
+      frame++;
+      let t = { r: 0, g: 0, b: 0, a: 0 };
+      const c = channelRef.current;
+      if (onRef.current) {
+        if (c !== null && c > 0) {
+          t = { r: 47, g: 114, b: 181, a: 0.5 };
+        } else if (c === 0 && video && video.readyState >= 2) {
+          if (sg && frame % 8 === 0) {
+            try {
+              sg.drawImage(video, 0, 0, 16, 12);
+              const d = sg.getImageData(0, 0, 16, 12).data;
+              let r = 0, g = 0, b = 0;
+              for (let i = 0; i < d.length; i += 4) {
+                r += d[i];
+                g += d[i + 1];
+                b += d[i + 2];
+              }
+              const n = d.length / 4;
+              Object.assign(vid, { r: r / n, g: g / n, b: b / n });
+            } catch {
+              /* frame not readable yet */
+            }
+          }
+          t = { ...vid, a: 0.45 };
+        } else {
+          if (!reduce && frame % 3 === 0) flicker = 0.75 + Math.random() * 0.5;
+          t = { r: 196, g: 202, b: 214, a: 0.26 * flicker };
+        }
+      }
+      const k = 0.12;
+      cur.r += (t.r - cur.r) * k;
+      cur.g += (t.g - cur.g) * k;
+      cur.b += (t.b - cur.b) * k;
+      cur.a += (t.a - cur.a) * (t.a > cur.a ? 0.1 : 0.16);
+      const rgb = `${cur.r | 0}, ${cur.g | 0}, ${cur.b | 0}`;
+      el.style.background = `radial-gradient(closest-side, rgba(${rgb}, ${cur.a.toFixed(3)}), rgba(${rgb}, 0))`;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [video]);
+
   // ---- what the TV shows --------------------------------------------------
   const tvPower: TVPower = !on ? "off" : channel === 0 ? "video" : "static";
   const card = channel !== null && channel > 0 && cards.length ? channel - 1 : null;
@@ -317,7 +379,7 @@ export default function AboutTV({ channels }: { channels: Channel[] }) {
   return (
     <div className="flex flex-col items-center">
       <div
-        className="relative aspect-[4/3] w-[min(100%,calc(66dvh*4/3))] touch-pan-y bg-night"
+        className="relative aspect-[4/3] w-[min(100%,calc(66dvh*4/3))] touch-pan-y"
         // Swipe left/right on the TV to change channels (touch and pen).
         onPointerDown={(e) => {
           if (e.pointerType !== "mouse") swipe.current = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -335,7 +397,14 @@ export default function AboutTV({ channels }: { channels: Channel[] }) {
         }}
         onPointerCancel={() => (swipe.current = null)}
       >
+        {/* light the screen throws onto the page (see "light spill" above) */}
+        <div
+          ref={spillRef}
+          aria-hidden
+          className="pointer-events-none absolute -inset-x-[45%] -inset-y-[40%] blur-3xl"
+        />
         <Canvas
+          className="!absolute inset-0 bg-night"
           dpr={[1, 2]}
           orthographic
           camera={{ position: [0, 0, 5], zoom: 1 }}
