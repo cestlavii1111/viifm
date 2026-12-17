@@ -62,6 +62,14 @@ export interface VJParams {
      *  soft light haze washes over the brightest parts of the scene. */
     haze: number;
     vignetteDarkness: number;
+    /** Seconds-ish rate for how fast a wall's hue actually catches up to
+     *  where a cue/drift has pushed it, instead of snapping there the
+     *  instant the cue fires. Low = a slow, lingering gradient wash
+     *  between colors; high = a quicker (but still gradual, never a hard
+     *  cut) wash. The room automatically washes faster right after a big
+     *  hit (bass) and more slowly after a small one (treble) on top of
+     *  whatever this is set to — this just scales that overall feel. */
+    colorWashSpeed: number;
   };
 }
 
@@ -125,6 +133,11 @@ export const DEFAULT_VJ_PARAMS: VJParams = {
     // RoomCanvas.tsx.
     haze: 0.3,
     vignetteDarkness: 0.4,
+    // A gradual, visible wash rather than a snap — tuned so a quiet
+    // passage's color change takes roughly a second or two, while a big
+    // bass hit washes in noticeably faster on top of this (see
+    // CubeRoom.tsx's cascadePulse-scaled rate).
+    colorWashSpeed: 1.1,
   },
 };
 

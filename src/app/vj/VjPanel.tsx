@@ -570,6 +570,15 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             onChange={(v) => setGlobal("vignetteDarkness", v)}
             info="How much the corners and edges of the view darken, framing the room like a camera vignette."
           />
+          <Slider
+            label="Color wash speed"
+            value={params.global.colorWashSpeed}
+            min={0.2}
+            max={4}
+            step={0.05}
+            onChange={(v) => setGlobal("colorWashSpeed", v)}
+            info="A color change now gradually washes in rather than cutting instantly — this sets how quickly. Low = a slow, lingering gradient wash between colors; high = a quicker wash (still gradual, never a hard cut). The room automatically washes faster right after a big hit (bass) and slower after a small one (treble) on top of whatever this is set to."
+          />
         </Section>
 
         <div className="flex items-center justify-between px-5 py-4">

@@ -122,7 +122,12 @@ export default function CubeRoom({
     ceiling: 0.15,
     floor: 0.15,
   });
-  const hueDrift = useRef(0);
+  // The hue drift/jump system is split into a target (jumps instantly on
+  // every cue/drift tick, same as before) and a displayed value that
+  // eases toward it — see the wash-rate calc below, near cascadePulse —
+  // so a cue reads as a gradual color wash rather than a hard color cut.
+  const hueDriftTarget = useRef(0);
+  const hueDriftDisplay = useRef(0);
   // Auto-gain: track a rolling ceiling (recent loud peak) and floor (recent
   // quiet level) per band, so the room reacts to *this* track's own
   // dynamic range rather than a fixed multiplier tuned against the old
@@ -293,7 +298,7 @@ export default function CubeRoom({
     sharedEnvelope.current +=
       (sharedTarget - sharedEnvelope.current) * Math.min(1, delta * sharedRate);
 
-    hueDrift.current += delta * params.hueDriftSpeed;
+    hueDriftTarget.current += delta * params.hueDriftSpeed;
 
     // A hard hit in any band — well above that band's own recent range —
     // fires a lighting "cue": an immediate hue jump plus a pulse feeding
@@ -312,7 +317,7 @@ export default function CubeRoom({
     // surging forward, never a jump-cut.
     if (normalized.bass > params.cues.bassThreshold && t - lastBassCueTime.current > 0.9) {
       lastBassCueTime.current = t;
-      hueDrift.current += 30 + Math.random() * 90;
+      hueDriftTarget.current += 30 + Math.random() * 90;
       // Pushed past 1 (was capped at 1) — the shader's own strength/amp
       // curve already saturates gently, so a bigger raw target here mostly
       // buys a faster, wider sweep rather than blowing out brightness,
@@ -326,12 +331,12 @@ export default function CubeRoom({
     }
     if (normalized.mid > params.cues.midThreshold && t - lastMidCueTime.current > 0.6) {
       lastMidCueTime.current = t;
-      hueDrift.current += 15 + Math.random() * 45;
+      hueDriftTarget.current += 15 + Math.random() * 45;
       cascadePulseTarget.current = Math.max(cascadePulseTarget.current, 0.65);
     }
     if (normalized.treble > params.cues.trebleThreshold && t - lastTrebleCueTime.current > 0.35) {
       lastTrebleCueTime.current = t;
-      hueDrift.current += 8 + Math.random() * 20;
+      hueDriftTarget.current += 8 + Math.random() * 20;
       cascadePulseTarget.current = Math.max(cascadePulseTarget.current, 0.35);
     }
     // Attack/release toward the cue target — sped up on both ends this
@@ -349,6 +354,17 @@ export default function CubeRoom({
     cascadePulse.current +=
       (cascadePulseTarget.current - cascadePulse.current) * Math.min(1, delta * pulseRate);
     cascadePulseTarget.current *= Math.pow(0.5, delta / 0.3);
+
+    // Ease the *displayed* hue drift toward the target the cues/drift
+    // above just moved — this is what turns a cue from a hard color cut
+    // into a gradual gradient wash. The rate itself leans on cascadePulse
+    // (the same just-updated hit-intensity envelope), so a big bass drop
+    // washes in noticeably faster than a quiet treble tick, which stays
+    // slow and lingering — "fast or slow depending on the sound" rather
+    // than one fixed crossfade time for every cue.
+    const washRate = params.global.colorWashSpeed * (1 + cascadePulse.current * 1.6);
+    hueDriftDisplay.current +=
+      (hueDriftTarget.current - hueDriftDisplay.current) * Math.min(1, delta * washRate);
 
     // Ease the wall mask toward its (possibly just re-rolled) target too,
     // so switching which walls the cascade favors fades in rather than
@@ -418,7 +434,7 @@ export default function CubeRoom({
         // silence.
         const intensity = Math.min(1, Math.max(0, combined)) * liveness.current;
 
-        const hue = (wall.hue + hueDrift.current * 0.6 + bands.treble * 10) % 360;
+        const hue = (wall.hue + hueDriftDisplay.current * 0.6 + bands.treble * 10) % 360;
         const color = new THREE.Color();
         // Pushed saturation up further (0.8 -> 0.94) — even at 0.8 the
         // walls still read as slightly muted once mixed with the shader's
