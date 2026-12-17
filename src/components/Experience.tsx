@@ -50,7 +50,8 @@ export default function Experience({
     track?.src,
     hasEntered && isPlaying,
     volume,
-    nextTrack
+    nextTrack,
+    track?.stream ?? false
   );
   // Lock-screen/control-center "now playing" info + hardware media-key
   // support — see the hook's own comment for why this also helps recover

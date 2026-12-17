@@ -192,7 +192,14 @@ export function useAudioEngine(
   audioSrc: string | undefined,
   isPlaying: boolean,
   volume: number,
-  onTrackEnd?: () => void
+  onTrackEnd?: () => void,
+  // See the `stream` field on Track (tracks.ts) — true for a long single
+  // mix that should stream through a native <audio> element instead of
+  // being fully decoded into an in-memory AudioBuffer (which is what
+  // gives the buffer path below its perfectly sample-accurate gapless
+  // looping, but at a memory cost that scales with duration alone and can
+  // crash a mobile tab on a long track).
+  useStreaming = false
 ) {
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
   // Always call the latest onTrackEnd from inside the source's `onended`
@@ -223,6 +230,15 @@ export function useAudioEngine(
   // the next track — this flag is set right before every deliberate
   // .stop() so the handler can tell the two apart.
   const intentionalStopRef = useRef(false);
+
+  // Streaming-path bookkeeping (see useStreaming above) — deliberately
+  // much simpler than the buffer path's offset/startedAt dance, since a
+  // native <audio> element already tracks its own position and supports
+  // pause()/play() directly; nothing here needs to compute or restore an
+  // offset by hand.
+  const streamElRef = useRef<HTMLAudioElement | null>(null);
+  const streamNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const streamEndedHandlerRef = useRef<(() => void) | null>(null);
 
   // --- one-time graph setup -------------------------------------------------
   useEffect(() => {
@@ -319,6 +335,17 @@ export function useAudioEngine(
         sourceRef.current.disconnect();
         sourceRef.current = null;
       }
+      if (streamElRef.current) {
+        if (streamEndedHandlerRef.current) {
+          streamElRef.current.removeEventListener("ended", streamEndedHandlerRef.current);
+        }
+        streamElRef.current.pause();
+        streamElRef.current.removeAttribute("src");
+        streamElRef.current.load();
+        streamElRef.current = null;
+      }
+      streamNodeRef.current?.disconnect();
+      streamNodeRef.current = null;
       masterGain.disconnect();
       analyserNode.disconnect();
       audioGain.disconnect();
@@ -369,6 +396,32 @@ export function useAudioEngine(
       }
     };
 
+    // Streaming-path equivalent of stopCurrentSource — full teardown
+    // (remove the `ended` listener, pause, clear the element's source,
+    // disconnect the node). Used when switching away from a streaming
+    // track entirely; a plain pause (see the isPlaying=false branch
+    // below) just calls .pause() directly instead, since unlike an
+    // AudioBufferSourceNode this element can actually resume on its own.
+    const stopCurrentStream = () => {
+      if (pendingStopRef.current) {
+        window.clearTimeout(pendingStopRef.current);
+        pendingStopRef.current = undefined;
+      }
+      const el = streamElRef.current;
+      if (el) {
+        if (streamEndedHandlerRef.current) {
+          el.removeEventListener("ended", streamEndedHandlerRef.current);
+          streamEndedHandlerRef.current = null;
+        }
+        el.pause();
+        el.removeAttribute("src");
+        el.load();
+      }
+      streamNodeRef.current?.disconnect();
+      streamNodeRef.current = null;
+      streamElRef.current = null;
+    };
+
     const usingTrack = Boolean(audioSrc);
     let cancelled = false;
 
@@ -376,14 +429,57 @@ export function useAudioEngine(
       synthGain.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
 
       if (currentSrcRef.current !== audioSrc) {
-        // Switching tracks — whatever was playing is now the wrong file,
-        // so there's nothing to preserve position for.
+        // Switching tracks (or switching between the buffer and
+        // streaming paths) — whatever was playing is now the wrong file,
+        // so there's nothing to preserve position for. Tear down both;
+        // only one is ever actually populated at a time, so the other
+        // call is always a no-op.
         stopCurrentSource();
+        stopCurrentStream();
         offsetRef.current = 0;
         currentSrcRef.current = audioSrc;
       }
 
-      if (isPlaying) {
+      if (useStreaming) {
+        // --- streaming path: a native <audio> element, incrementally
+        // buffered by the browser rather than fully decoded up front —
+        // see the `stream` field on Track and useStreaming above for why.
+        if (isPlaying) {
+          if (pendingStopRef.current) {
+            window.clearTimeout(pendingStopRef.current);
+            pendingStopRef.current = undefined;
+          }
+          if (!streamElRef.current) {
+            const el = new Audio();
+            el.crossOrigin = null; // same-origin site asset — no CORS needed
+            el.preload = "auto";
+            el.src = audioSrc!;
+            const node = ctx.createMediaElementSource(el);
+            node.connect(audioGain);
+            // Fires only on a genuine natural end — pausing or tearing
+            // this element down (stopCurrentStream above) never triggers
+            // it, so unlike the buffer path's onended there's no need to
+            // distinguish a deliberate stop from a real one here.
+            const onEnded = () => onTrackEndRef.current?.();
+            el.addEventListener("ended", onEnded);
+            streamEndedHandlerRef.current = onEnded;
+            streamElRef.current = el;
+            streamNodeRef.current = node;
+          }
+          // Resuming after a real pause is just .play() — the element
+          // remembers its own position natively, no offset math needed.
+          streamElRef.current.play().catch(() => undefined);
+          audioGain.gain.setTargetAtTime(1, ctx.currentTime, TRACK_FADE_SECONDS);
+        } else {
+          audioGain.gain.setTargetAtTime(0, ctx.currentTime, TRACK_FADE_SECONDS);
+          if (streamElRef.current && !pendingStopRef.current) {
+            pendingStopRef.current = window.setTimeout(() => {
+              pendingStopRef.current = undefined;
+              streamElRef.current?.pause();
+            }, TRACK_FADE_SECONDS * 1000 * 3);
+          }
+        }
+      } else if (isPlaying) {
         // A pause-then-quick-resume before the fade-out below finished
         // tearing the node down means it's still playing — just cancel
         // that pending stop and ramp the gain back up, rather than
@@ -457,6 +553,7 @@ export function useAudioEngine(
       }
     } else {
       stopCurrentSource();
+      stopCurrentStream();
       currentSrcRef.current = undefined;
       offsetRef.current = 0;
       audioGain.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
@@ -466,7 +563,7 @@ export function useAudioEngine(
     return () => {
       cancelled = true;
     };
-  }, [audioSrc, isPlaying]);
+  }, [audioSrc, isPlaying, useStreaming]);
 
   return { analyser };
 }
