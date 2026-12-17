@@ -76,6 +76,12 @@ export interface VJParams {
      *  hit (bass) and more slowly after a small one (treble) on top of
      *  whatever this is set to — this just scales that overall feel. */
     colorWashSpeed: number;
+    /** How many square picture-frame panels tile the tunnel's length.
+     *  Higher = more panels, packed closer together (tighter, busier
+     *  seams); lower = fewer panels, spaced further apart (sparser,
+     *  calmer). Purely a spacing/density control — doesn't change the
+     *  tunnel's actual size. */
+    panelCount: number;
   };
 }
 
@@ -145,6 +151,7 @@ export const DEFAULT_VJ_PARAMS: VJParams = {
     // bass hit washes in noticeably faster on top of this (see
     // CubeRoom.tsx's cascadePulse-scaled rate).
     colorWashSpeed: 1.1,
+    panelCount: 60,
   },
 };
 

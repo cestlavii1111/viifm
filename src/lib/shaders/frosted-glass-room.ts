@@ -97,6 +97,11 @@ export const frostedGlassRoomFragmentShader = /* glsl */ `
   // ripple draws tighter — the opposite direction, newly possible.
   // All independent of the separate post-processing "haze" bloom pass.
   uniform float uFrostedness;
+  // How many square picture-frame panels tile the tunnel's length — see
+  // where it's used below. Higher = more panels, closer together; lower
+  // = fewer, spread further apart. Purely a spacing/density control, not
+  // a change to the tunnel's actual geometry.
+  uniform float uPanelCount;
   varying vec3 vPos;
 
   float hash(vec2 p) {
@@ -189,7 +194,7 @@ export const frostedGlassRoomFragmentShader = /* glsl */ `
     // alongside DEPTH so the tunnel keeps reading as many frames receding
     // all the way to the point, instead of a run of frames giving way to
     // one flat, featureless square near the end.
-    float panelCount = 60.0; // nested square frames down the tunnel
+    float panelCount = uPanelCount; // nested square frames down the tunnel
     // Subtracting the accumulated scroll shifts each panel boundary toward
     // higher depthN (toward the viewer) as time passes — the rings appear
     // to originate at the vanishing point and travel outward past the

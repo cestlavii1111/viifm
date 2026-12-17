@@ -233,6 +233,7 @@ export default function CubeRoom({
       // read a touch dim/muted rather than genuinely vivid.
       uExposure: { value: params.global.exposure },
       uFrostedness: { value: params.global.frostedness },
+      uPanelCount: { value: params.global.panelCount },
     }),
     []
   );
@@ -459,6 +460,7 @@ export default function CubeRoom({
       material.uniforms.uTime.value = t;
       material.uniforms.uExposure.value = params.global.exposure;
       material.uniforms.uFrostedness.value = params.global.frostedness;
+      material.uniforms.uPanelCount.value = params.global.panelCount;
       material.uniforms.uCascadePhase.value = cascadePhase.current;
       material.uniforms.uCascadeStrength.value = cascadeStrength;
       material.uniforms.uCascadeWidth.value = cascadeWidth;

@@ -620,6 +620,15 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             onChange={(v) => setGlobal("colorWashSpeed", v)}
             info="A color change now gradually washes in rather than cutting instantly — this sets how quickly. Low = a slow, lingering gradient wash between colors; high = a quicker wash (still gradual, never a hard cut). The room automatically washes faster right after a big hit (bass) and slower after a small one (treble) on top of whatever this is set to."
           />
+          <Slider
+            label="Panel count"
+            value={params.global.panelCount}
+            min={15}
+            max={150}
+            step={1}
+            onChange={(v) => setGlobal("panelCount", v)}
+            info="How many square picture-frame seams tile the length of the tunnel. Higher = more panels, packed closer together — tighter, busier seams. Lower = fewer panels, spread further apart — sparser, calmer. Doesn't change the tunnel's actual size, just how finely it's divided up."
+          />
         </Section>
 
         <div className="flex items-center justify-between px-5 py-4">
