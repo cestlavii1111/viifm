@@ -55,6 +55,12 @@ export function useVjAudioPreview() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [devices, setDevices] = useState<VjInputDevice[]>([]);
+  // Scrub bar state — only meaningful for a track/file/url source (a
+  // real <audio> element with a timeline); live input and SoundCloud have
+  // no comparable seekable position, so the panel just doesn't show the
+  // scrubber for those.
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
 
   // Built lazily, inside a user gesture (a click handler calling loadX),
   // so the browser's autoplay/AudioContext policies don't block it.
@@ -66,6 +72,10 @@ export function useVjAudioPreview() {
       audio.addEventListener("ended", () => setIsPlaying(false));
       audio.addEventListener("error", () =>
         setError("Couldn't load or play that audio — check the file or link.")
+      );
+      audio.addEventListener("timeupdate", () => setCurrentTime(audio.currentTime));
+      audio.addEventListener("loadedmetadata", () =>
+        setDuration(Number.isFinite(audio.duration) ? audio.duration : 0)
       );
       audioRef.current = audio;
     }
@@ -100,6 +110,8 @@ export function useVjAudioPreview() {
 
   const loadTrack = useCallback((id: string, src: string, label: string) => {
     setError(null);
+    setCurrentTime(0);
+    setDuration(0);
     stopLiveInput();
     revokePreviousObjectUrl();
     const { audio, ctx } = ensureChain();
@@ -112,6 +124,8 @@ export function useVjAudioPreview() {
 
   const loadFile = useCallback((file: File) => {
     setError(null);
+    setCurrentTime(0);
+    setDuration(0);
     stopLiveInput();
     revokePreviousObjectUrl();
     const { audio, ctx } = ensureChain();
@@ -126,6 +140,8 @@ export function useVjAudioPreview() {
 
   const loadUrl = useCallback((url: string) => {
     setError(null);
+    setCurrentTime(0);
+    setDuration(0);
     stopLiveInput();
 
     if (isSoundCloudUrl(url)) {
@@ -180,6 +196,8 @@ export function useVjAudioPreview() {
   // out through the browser tab too (which would just echo/double it).
   const loadLiveInput = useCallback((deviceId: string, label: string) => {
     setError(null);
+    setCurrentTime(0);
+    setDuration(0);
     revokePreviousObjectUrl();
     audioRef.current?.pause();
     stopLiveInput();
@@ -204,6 +222,17 @@ export function useVjAudioPreview() {
         setIsPlaying(true);
       })
       .catch(() => setError("Couldn't open that input device."));
+  }, []);
+
+  // Scrubbing — jumps the underlying <audio> element directly. A no-op
+  // for sources with nothing to seek (no source loaded yet, a live input,
+  // or SoundCloud's own iframe, which this hook doesn't control).
+  const seek = useCallback((time: number) => {
+    const audio = audioRef.current;
+    if (!audio || !audio.src || !Number.isFinite(time)) return;
+    const clamped = Math.min(Math.max(time, 0), audio.duration || time);
+    audio.currentTime = clamped;
+    setCurrentTime(clamped);
   }, []);
 
   const togglePlay = useCallback(() => {
@@ -242,11 +271,14 @@ export function useVjAudioPreview() {
     isPlaying,
     error,
     devices,
+    currentTime,
+    duration,
     loadTrack,
     loadFile,
     loadUrl,
     loadLiveInput,
     requestDevices,
     togglePlay,
+    seek,
   };
 }

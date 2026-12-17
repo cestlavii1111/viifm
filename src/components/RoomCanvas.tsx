@@ -2,7 +2,7 @@
 
 import { Canvas } from "@react-three/fiber";
 import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
-import { Suspense, useCallback, useRef } from "react";
+import { Suspense, useCallback, useEffect, useRef } from "react";
 import type { Room } from "@/types/room";
 import { SCENES } from "@/lib/rooms";
 import { AnalyserProvider } from "@/lib/audio-context";
@@ -24,24 +24,39 @@ export default function RoomCanvas({
   room,
   analyser,
   vjParams = DEFAULT_VJ_PARAMS,
+  cameraLocked = false,
 }: {
   room: Room;
   analyser: AnalyserNode | null;
   /** Live-tunable look overrides from /vj — see CubeRoom's own params prop. */
   vjParams?: VJParams;
+  /** When true, ignores cursor/touch movement entirely and keeps the
+   *  camera's look-target dead center — a /vj-only convenience for
+   *  comparing looks without the preview drifting as you move your mouse
+   *  across the panel. Not used on the live site. */
+  cameraLocked?: boolean;
 }) {
   const setPointer = useExperience((s) => s.setPointer);
   const SceneComponent = SCENES[room.scene];
 
   const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
 
+  // Snap back to dead-center the moment the lock engages, then hold it
+  // there by ignoring pointer input below — CubeRoom's own per-frame
+  // easing (toward the store's `pointer` value) carries it there and
+  // keeps it put with no further changes needed.
+  useEffect(() => {
+    if (cameraLocked) setPointer(0.5, 0.5);
+  }, [cameraLocked, setPointer]);
+
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      if (cameraLocked) return;
       const x = e.clientX / window.innerWidth;
       const y = e.clientY / window.innerHeight;
       setPointer(x, y);
     },
-    [setPointer]
+    [setPointer, cameraLocked]
   );
 
   // Double-click (desktop) / double-tap (mobile) recenters the camera
@@ -52,6 +67,7 @@ export default function RoomCanvas({
   // smoothly carries the camera back on its own, no new animation needed.
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      if (cameraLocked) return;
       const now = performance.now();
       const last = lastTapRef.current;
       if (
@@ -65,7 +81,7 @@ export default function RoomCanvas({
         lastTapRef.current = { time: now, x: e.clientX, y: e.clientY };
       }
     },
-    [setPointer]
+    [setPointer, cameraLocked]
   );
 
   return (

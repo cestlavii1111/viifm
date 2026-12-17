@@ -21,6 +21,12 @@ const WALL_IDS: WallId[] = ["back", "left", "right", "ceiling", "floor"];
 
 const PCT = (v: number) => `${Math.round(v * 100)}%`;
 const DEG = (v: number) => `${Math.round(v)}°`;
+const TIME = (s: number) => {
+  if (!Number.isFinite(s) || s < 0) s = 0;
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${sec.toString().padStart(2, "0")}`;
+};
 
 export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
   const router = useRouter();
@@ -44,6 +50,9 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
   // too — for watching the visuals live while actually DJing, not for
   // tuning sliders.
   const [focusMode, setFocusMode] = useState(false);
+  // A /vj-only toggle — keeps the preview camera dead center regardless
+  // of where the mouse is, for comparing looks without the view drifting.
+  const [cameraLocked, setCameraLocked] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
   const audio = useVjAudioPreview();
@@ -146,7 +155,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
         }`}
       >
         <div className="relative flex-1">
-          <RoomCanvas room={ROOMS[0]} analyser={audio.analyser} vjParams={params} />
+          <RoomCanvas room={ROOMS[0]} analyser={audio.analyser} vjParams={params} cameraLocked={cameraLocked} />
           <p className="type-meta pointer-events-none absolute bottom-4 left-4 normal-case text-paper-2/50">
             {audio.source
               ? audio.source.kind === "soundcloud"
@@ -259,6 +268,28 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
               </select>
             )}
           </div>
+          {audio.source &&
+            audio.source.kind !== "live" &&
+            audio.source.kind !== "soundcloud" && (
+              <div className="mt-2 flex items-center gap-2">
+                <span className="type-meta w-9 shrink-0 text-right normal-case text-paper-2/50">
+                  {TIME(audio.currentTime)}
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={audio.duration || 0}
+                  step={0.1}
+                  value={Math.min(audio.currentTime, audio.duration || audio.currentTime)}
+                  onChange={(e) => audio.seek(Number(e.target.value))}
+                  disabled={!audio.duration}
+                  className="h-1 flex-1 accent-screen-blue disabled:opacity-30"
+                />
+                <span className="type-meta w-9 shrink-0 normal-case text-paper-2/50">
+                  {TIME(audio.duration)}
+                </span>
+              </div>
+            )}
           {audio.error && (
             <p className="type-meta mt-2 normal-case text-signal-red">{audio.error}</p>
           )}
@@ -304,6 +335,18 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
         <header className="flex items-center justify-between border-b border-paper-2/15 px-5 py-4">
           <h1 className="type-display text-lg font-bold normal-case">vj</h1>
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setCameraLocked((v) => !v)}
+              title="Keep the preview camera dead center, ignoring mouse/touch movement"
+              className={`type-label border px-3 py-1.5 text-xs normal-case transition-colors ${
+                cameraLocked
+                  ? "border-screen-blue bg-screen-blue text-glow"
+                  : "border-paper-2/30 text-paper-2/70 hover:border-screen-blue hover:text-glow"
+              }`}
+            >
+              {cameraLocked ? "camera locked" : "lock camera"}
+            </button>
             <button
               type="button"
               onClick={enterFocusMode}
