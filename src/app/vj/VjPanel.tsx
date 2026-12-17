@@ -79,7 +79,21 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
       if (!document.fullscreenElement) setFocusMode(false);
     }
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setFocusMode(false);
+      if (e.key === "Escape") {
+        setFocusMode(false);
+        return;
+      }
+      // Spacebar toggles the loaded preview source — same convention as
+      // the live Listening Room. Guarded against INPUT/TEXTAREA/SELECT so
+      // it doesn't fight the sliders, the URL field, or the file picker;
+      // preventDefault stops the page scrolling and a double-toggle if a
+      // button itself happens to be focused.
+      if (e.code === "Space") {
+        const targetTag = (e.target as HTMLElement | null)?.tagName;
+        if (targetTag === "INPUT" || targetTag === "TEXTAREA" || targetTag === "SELECT") return;
+        e.preventDefault();
+        audio.togglePlay();
+      }
     }
     document.addEventListener("fullscreenchange", onFullscreenChange);
     document.addEventListener("keydown", onKeyDown);
@@ -87,7 +101,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
       document.removeEventListener("fullscreenchange", onFullscreenChange);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, []);
+  }, [audio.togglePlay]);
 
   // Seed the live-editing store from whatever's actually saved right now
   // (not the module's hardcoded DEFAULT_VJ_PARAMS), and mark it clean —

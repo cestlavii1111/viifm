@@ -127,6 +127,27 @@ export default function RoomHUD({ room }: { room: Room }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [prevTrack, nextTrack]);
 
+  // Spacebar toggles play/pause from anywhere on the page — the same
+  // convention as YouTube/Spotify/etc. Separate from the arrow-key effect
+  // above since this should work even with a single track (that one bails
+  // out early when there's nothing to skip to/from). Guarded the same way
+  // against INPUT/TEXTAREA/SELECT so it doesn't fight the volume slider or
+  // any future form field, and preventDefault stops both the page's own
+  // "space scrolls down" behavior and a double-toggle if the play/pause
+  // button itself happens to be focused (native buttons also activate on
+  // Space by default).
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.code !== "Space") return;
+      const targetTag = (e.target as HTMLElement | null)?.tagName;
+      if (targetTag === "INPUT" || targetTag === "TEXTAREA" || targetTag === "SELECT") return;
+      e.preventDefault();
+      setIsPlaying(!isPlaying);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isPlaying, setIsPlaying]);
+
   // Mobile: swipe left/right anywhere on the pill to step tracks, the
   // touch equivalent of the arrow keys above. Tracked with plain
   // pointerdown/up rather than a gesture library since all this needs is
