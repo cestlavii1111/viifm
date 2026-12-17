@@ -43,6 +43,12 @@ export interface VJParams {
     lookSensitivity: number;
     yawRange: number;
     pitchRange: number;
+    /** When true, the cursor/touch-steered look is disabled everywhere
+     *  this room renders — the live Listening Room included, for every
+     *  visitor, not just in /vj's own preview. The camera still does its
+     *  slow automatic forward drift; only the "look around by moving your
+     *  cursor" part is held dead-center. */
+    locked: boolean;
   };
   global: {
     exposure: number;
@@ -119,6 +125,7 @@ export const DEFAULT_VJ_PARAMS: VJParams = {
     lookSensitivity: 0.04,
     yawRange: 0.5,
     pitchRange: 0.25,
+    locked: false,
   },
   global: {
     exposure: 1.0,
@@ -178,7 +185,8 @@ interface VJStore {
   setHueDriftSpeed: (v: number) => void;
   setCue: (key: keyof VJParams["cues"], v: number) => void;
   setRipple: (key: keyof VJParams["ripple"], v: number) => void;
-  setCamera: (key: keyof VJParams["camera"], v: number) => void;
+  setCamera: (key: keyof Omit<VJParams["camera"], "locked">, v: number) => void;
+  setCameraLocked: (v: boolean) => void;
   setGlobal: (key: keyof VJParams["global"], v: number) => void;
   load: (params: VJParams) => void;
   resetToDefaults: () => void;
@@ -203,6 +211,8 @@ export const useVJStore = create<VJStore>((set) => ({
     set((s) => ({ params: { ...s.params, ripple: { ...s.params.ripple, [key]: v } }, dirty: true })),
   setCamera: (key, v) =>
     set((s) => ({ params: { ...s.params, camera: { ...s.params.camera, [key]: v } }, dirty: true })),
+  setCameraLocked: (v) =>
+    set((s) => ({ params: { ...s.params, camera: { ...s.params.camera, locked: v } }, dirty: true })),
   setGlobal: (key, v) =>
     set((s) => ({ params: { ...s.params, global: { ...s.params.global, [key]: v } }, dirty: true })),
   load: (params) => set({ params, dirty: false }),

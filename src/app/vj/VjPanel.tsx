@@ -40,6 +40,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
   const setCue = useVJStore((s) => s.setCue);
   const setRipple = useVJStore((s) => s.setRipple);
   const setCamera = useVJStore((s) => s.setCamera);
+  const setCameraLocked = useVJStore((s) => s.setCameraLocked);
   const setGlobal = useVJStore((s) => s.setGlobal);
 
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -50,9 +51,6 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
   // too — for watching the visuals live while actually DJing, not for
   // tuning sliders.
   const [focusMode, setFocusMode] = useState(false);
-  // A /vj-only toggle — keeps the preview camera dead center regardless
-  // of where the mouse is, for comparing looks without the view drifting.
-  const [cameraLocked, setCameraLocked] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
   const audio = useVjAudioPreview();
@@ -155,7 +153,7 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
         }`}
       >
         <div className="relative flex-1">
-          <RoomCanvas room={ROOMS[0]} analyser={audio.analyser} vjParams={params} cameraLocked={cameraLocked} />
+          <RoomCanvas room={ROOMS[0]} analyser={audio.analyser} vjParams={params} />
           <p className="type-meta pointer-events-none absolute bottom-4 left-4 normal-case text-paper-2/50">
             {audio.source
               ? audio.source.kind === "soundcloud"
@@ -337,15 +335,15 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setCameraLocked((v) => !v)}
-              title="Keep the preview camera dead center, ignoring mouse/touch movement"
+              onClick={() => setCameraLocked(!params.camera.locked)}
+              title="Keep the camera dead center, ignoring mouse/touch movement — everywhere this room renders, including the live Listening Room, once saved"
               className={`type-label border px-3 py-1.5 text-xs normal-case transition-colors ${
-                cameraLocked
+                params.camera.locked
                   ? "border-screen-blue bg-screen-blue text-glow"
                   : "border-paper-2/30 text-paper-2/70 hover:border-screen-blue hover:text-glow"
               }`}
             >
-              {cameraLocked ? "camera locked" : "lock camera"}
+              {params.camera.locked ? "camera locked" : "lock camera"}
             </button>
             <button
               type="button"

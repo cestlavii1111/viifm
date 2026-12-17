@@ -24,20 +24,19 @@ export default function RoomCanvas({
   room,
   analyser,
   vjParams = DEFAULT_VJ_PARAMS,
-  cameraLocked = false,
 }: {
   room: Room;
   analyser: AnalyserNode | null;
   /** Live-tunable look overrides from /vj — see CubeRoom's own params prop. */
   vjParams?: VJParams;
-  /** When true, ignores cursor/touch movement entirely and keeps the
-   *  camera's look-target dead center — a /vj-only convenience for
-   *  comparing looks without the preview drifting as you move your mouse
-   *  across the panel. Not used on the live site. */
-  cameraLocked?: boolean;
 }) {
   const setPointer = useExperience((s) => s.setPointer);
   const SceneComponent = SCENES[room.scene];
+  // Reads straight from the (possibly unsaved, in /vj) params rather than
+  // a separate prop — this is what lets a visitor on the live Listening
+  // Room get the same lock once it's saved from /vj, with no extra
+  // wiring needed in Experience.tsx.
+  const cameraLocked = vjParams.camera.locked;
 
   const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
 
