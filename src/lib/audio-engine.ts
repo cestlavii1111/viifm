@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Track } from "@/lib/tracks";
 
 /**
  * Single shared AudioContext for the whole experience.
@@ -142,21 +143,36 @@ function loadBuffer(ctx: AudioContext, src: string): Promise<AudioBuffer> {
  * Call this synchronously inside the real user-gesture handler (the
  * "Enter" click) for whichever track loads first. Kicks off that track's
  * fetch + decode as early as possible so the first real play() has a head
- * start rather than starting cold — decoding a multi-megabyte MP3 can take
+ * start rather than starting cold -- decoding a multi-megabyte MP3 can take
  * a noticeable moment, and doing that work while the visitor is still
  * looking at the landing gate is free.
  *
  * (An older version of this function primed an HTMLMediaElement's
- * autoplay gate instead — Safari silently drops a `.play()` call that
+ * autoplay gate instead -- Safari silently drops a `.play()` call that
  * isn't in the same call stack as the gesture that triggered it. Now that
  * playback goes through raw AudioBufferSourceNodes there's no such gate:
  * starting a buffer source only needs the AudioContext to be running,
  * which getAudioContext() above already resumes synchronously from this
  * same click.)
+ *
+ * Takes the whole Track (not just its src) so it can skip priming a
+ * `stream: true` track entirely -- this is the exact bug that was
+ * crashing the real Listening Room: this function unconditionally
+ * fetched + decodeAudioData'd the *whole* file into a raw PCM
+ * AudioBuffer on the very first tap, regardless of the track's own
+ * `stream` flag, which the main engine (see useAudioEngine below) was
+ * correctly routing around. On a ~51-minute track that is 1GB+ of
+ * decode happening in the background a second or two after playback
+ * (correctly, via the streaming path) already started -- blowing past
+ * iOS Safari's per-tab memory ceiling and crashing the whole page, every
+ * single time, shortly after the real streaming audio had already begun.
+ * A streaming track's own native <audio> element already buffers
+ * incrementally on its own; it doesn't need (or want) this at all.
  */
-export function primeAudioPlayback(src: string) {
+export function primeAudioPlayback(track: Pick<Track, "src" | "stream">) {
+  if (track.stream) return;
   const ctx = getAudioContext();
-  void loadBuffer(ctx, src).catch(() => undefined);
+  void loadBuffer(ctx, track.src).catch(() => undefined);
 }
 
 interface SynthVoice {

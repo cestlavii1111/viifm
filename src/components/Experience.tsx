@@ -99,7 +99,7 @@ export default function Experience({
     const unlockAudio = () => {
       getAudioContext();
       const t = TRACKS[useExperience.getState().trackIndex];
-      if (t?.src) primeAudioPlayback(t.src);
+      if (t?.src) primeAudioPlayback(t);
     };
     const unlockEvents = ["pointerup", "touchend", "keydown"] as const;
     const onFirstGesture = () => {

@@ -25,7 +25,7 @@ export default function MenuPage() {
     getAudioContext();
     const state = useExperience.getState();
     const track = TRACKS[state.trackIndex];
-    if (track?.src) primeAudioPlayback(track.src);
+    if (track?.src) primeAudioPlayback(track);
     state.setIsPlaying(true);
   };
 
