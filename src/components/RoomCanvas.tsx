@@ -2,7 +2,7 @@
 
 import { Canvas } from "@react-three/fiber";
 import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
-import { Suspense, useCallback, useEffect, useRef } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef } from "react";
 import type { Room } from "@/types/room";
 import { SCENES } from "@/lib/rooms";
 import { AnalyserProvider } from "@/lib/audio-context";
@@ -39,6 +39,22 @@ export default function RoomCanvas({
   const cameraLocked = vjParams.camera.locked;
 
   const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
+
+  // A lower devicePixelRatio ceiling on narrow/portrait screens (phones
+  // held upright -- the ones hitting real-device GPU crashes) than on
+  // landscape/desktop windows. Every pixel of buffer feeds both the main
+  // render AND the Bloom pass's own chain of mip-level render targets
+  // (see the EffectComposer below), so dropping from a 2x to a 1.5x cap
+  // on a typical ~390pt-wide phone is a real reduction in the GPU memory
+  // this scene holds at once, not just a cosmetic tweak -- worth trying
+  // first since it is the single biggest lever available without
+  // touching the room's actual look. Computed once per mount (not on
+  // live resize/rotation) -- this is specifically about the steady-state
+  // footprint, not a reason to re-trigger GL context work mid-session.
+  const dprCap = useMemo<[number, number]>(() => {
+    if (typeof window === "undefined") return [1, 2];
+    return window.innerWidth < window.innerHeight ? [1, 1.5] : [1, 2];
+  }, []);
 
   // Snap back to dead-center the moment the lock engages, then hold it
   // there by ignoring pointer input below — CubeRoom's own per-frame
@@ -109,7 +125,7 @@ export default function RoomCanvas({
           // is what actually turns "optimize for mobile" into dropped
           // frames rather than a sharper picture nobody can tell apart
           // from 2x on a phone screen.
-          dpr={[1, 2]}
+          dpr={dprCap}
           onCreated={({ gl }) => {
             gl.setClearColor(room.palette.bg, 1);
           }}
