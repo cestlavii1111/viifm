@@ -16,8 +16,8 @@ export interface Track {
  */
 export const TRACKS: Track[] = [
   {
-    id: "orange-juice-is-yellow",
-    title: "Orange Juice Is Yellow",
-    src: "/audio/orange-juice-is-yellow.mp3",
+    id: "tunes-for-time-travel-001",
+    title: "Tunes For Time Travel 001",
+    src: "/audio/tunes-for-time-travel-001-trimmed.mp3",
   },
 ];
