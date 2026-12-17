@@ -82,6 +82,17 @@ export interface VJParams {
      *  calmer). Purely a spacing/density control — doesn't change the
      *  tunnel's actual size. */
     panelCount: number;
+    /** How aggressively the camera zooms in on narrow (portrait) screens
+     *  so the tunnel actually fills the frame instead of reading as a
+     *  small square marooned in a sea of background. Three.js's camera
+     *  FOV is always the *vertical* field of view — on a tall phone
+     *  screen the same FOV that looks right on a landscape monitor
+     *  leaves a lot of empty headroom above/below the room. 0 = no
+     *  adjustment (the old, un-zoomed behavior); higher = more
+     *  aggressive zoom on narrow screens. Landscape/square screens
+     *  (aspect >= 1, e.g. any normal desktop window) are never
+     *  affected — this only ever kicks in below that. */
+    narrowScreenZoom: number;
   };
 }
 
@@ -152,6 +163,10 @@ export const DEFAULT_VJ_PARAMS: VJParams = {
     // CubeRoom.tsx's cascadePulse-scaled rate).
     colorWashSpeed: 1.1,
     panelCount: 60,
+    // Tuned by eye against an iPhone-width (~375px, aspect ~0.46)
+    // viewport: fills noticeably more of the screen while still clearly
+    // reading as a tunnel (not so zoomed-in it looks like a flat wall).
+    narrowScreenZoom: 1.6,
   },
 };
 

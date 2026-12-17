@@ -7,7 +7,7 @@ import type { Room } from "@/types/room";
 import { SCENES } from "@/lib/rooms";
 import { AnalyserProvider } from "@/lib/audio-context";
 import { useExperience } from "@/lib/store";
-import { CAMERA_BASE_Z } from "@/components/scenes/CubeRoom";
+import { CAMERA_BASE_Z, BASE_FOV } from "@/components/scenes/CubeRoom";
 import { DEFAULT_VJ_PARAMS, type VJParams } from "@/lib/vj-params";
 
 // Recenter gesture thresholds — a manual double-click/double-tap detector
@@ -101,7 +101,7 @@ export default function RoomCanvas({
           // Starts just inside the tunnel's front opening — CubeRoom then
           // takes over camera.position every frame (see its slow forward
           // drift) so this is just the pre-mount starting point.
-          camera={{ position: [0, 0, CAMERA_BASE_Z], fov: 72 }}
+          camera={{ position: [0, 0, CAMERA_BASE_Z], fov: BASE_FOV }}
           gl={{ antialias: true }}
           // Capped rather than left at the device's raw devicePixelRatio —
           // phones/tablets commonly report 3, and rendering this much

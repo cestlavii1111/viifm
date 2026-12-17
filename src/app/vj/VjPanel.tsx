@@ -643,6 +643,15 @@ export default function VjPanel({ savedParams }: { savedParams: VJParams }) {
             onChange={(v) => setGlobal("panelCount", v)}
             info="How many square picture-frame seams tile the length of the tunnel. Higher = more panels, packed closer together — tighter, busier seams. Lower = fewer panels, spread further apart — sparser, calmer. Doesn't change the tunnel's actual size, just how finely it's divided up."
           />
+          <Slider
+            label="Mobile fill"
+            value={params.global.narrowScreenZoom}
+            min={0}
+            max={3}
+            step={0.1}
+            onChange={(v) => setGlobal("narrowScreenZoom", v)}
+            info="How much the camera zooms in on narrow/portrait screens (phones held upright) so the tunnel fills the frame instead of reading as a small square surrounded by background. 0 = no zoom adjustment at all (how it used to look on phones). Higher = more aggressive zoom-in on narrow screens — fills more of the screen, but a very high value starts to lose the 'receding tunnel' look in favor of a flatter close-up. Doesn't affect landscape/desktop windows at all — only kicks in once a screen is taller than it is wide. Preview this one on your actual phone, not just by resizing this window."
+          />
         </Section>
 
         <div className="flex items-center justify-between px-5 py-4">

@@ -43,6 +43,18 @@ const DEPTH = HALF * 14;
  */
 export const CAMERA_BASE_Z = DEPTH - 1;
 /**
+ * The camera's vertical field of view, tuned by eye on a landscape
+ * desktop window — see `params.global.narrowScreenZoom`'s doc comment in
+ * vj-params.ts for why this needs to shrink on narrow/portrait screens
+ * rather than staying fixed. Exported so RoomCanvas's initial `camera`
+ * prop can't drift out of sync with the per-frame adjustment below.
+ */
+export const BASE_FOV = 72;
+/** Never zooms in past this, however aggressive narrowScreenZoom or
+ *  however narrow the screen — keeps a recognizable receding tunnel
+ *  rather than a flat close-up wall on extreme aspect ratios. */
+const MIN_NARROW_FOV = 14;
+/**
  * How generously the corners/edges round off. This used to be a large
  * fraction of HALF so the whole room read as one continuous curved
  * surface — but at that scale the curvature dominated the silhouette and
@@ -490,6 +502,25 @@ export default function CubeRoom({
     const driftPhase =
       (Math.sin((t / params.camera.driftPeriod) * Math.PI * 2 - Math.PI / 2) + 1) / 2; // 0..1, starts at 0
     camera.position.z = CAMERA_BASE_Z - driftPhase * params.camera.driftSpan;
+
+    // Zoom in on narrow/portrait screens so the room actually fills the
+    // frame — see narrowScreenZoom's doc comment in vj-params.ts. Only
+    // ever kicks in below a square aspect ratio; any landscape/square
+    // window (the normal desktop case) keeps the original tuned FOV
+    // exactly as before.
+    const perspectiveCamera = camera as THREE.PerspectiveCamera;
+    const aspect = perspectiveCamera.aspect;
+    const targetFov =
+      aspect && aspect < 1
+        ? Math.max(
+            MIN_NARROW_FOV,
+            BASE_FOV * Math.pow(aspect, params.global.narrowScreenZoom)
+          )
+        : BASE_FOV;
+    if (Math.abs(perspectiveCamera.fov - targetFov) > 0.01) {
+      perspectiveCamera.fov = targetFov;
+      perspectiveCamera.updateProjectionMatrix();
+    }
   });
 
   return (
