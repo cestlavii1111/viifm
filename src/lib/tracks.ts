@@ -28,7 +28,7 @@ export interface Track {
 export const TRACKS: Track[] = [
   {
     id: "tunes-for-time-travel",
-    title: "Tunes For Time Travel 001",
+    title: "Tunes For Time Travel",
     src: "/audio/tunes-for-time-travel.mp3",
     // ~51 minutes -- see the `stream` field's own comment on Track above.
     stream: true,
