@@ -27,10 +27,10 @@ export interface Track {
  */
 export const TRACKS: Track[] = [
   {
-    id: "tunes-for-time-travel-001",
+    id: "tftt-final",
     title: "Tunes For Time Travel 001",
-    src: "/audio/tunes-for-time-travel-001-trimmed.mp3",
-    // ~51 minutes — see the `stream` field's own comment on Track above.
+    src: "/audio/tftt-final.mp3",
+    // ~51 minutes -- see the `stream` field's own comment on Track above.
     stream: true,
   },
 ];
