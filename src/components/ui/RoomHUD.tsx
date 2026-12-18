@@ -196,14 +196,12 @@ export default function RoomHUD({ room }: { room: Room }) {
     // its translucency) rather than stopping short of it -- but actual
     // controls still need to stay clear of wherever that toolbar
     // currently sits, or it visually covers them. `100lvh - 100svh` is
-    // exactly the toolbar's current height (zero once it's collapsed),
-    // so adding it on top of a small fixed base (smaller than the
-    // shared p-6/sm:p-10 the other sides keep, so this bar sits close
-    // to the toolbar rather than floating well above it) keeps this
-    // transport bar riding just above the toolbar at all times, however
-    // tall it currently is, without touching the room's own full-bleed
-    // sizing.
-    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between px-6 pt-6 pb-[calc(0.5rem+(100lvh-100svh))] sm:px-10 sm:pt-10 sm:pb-[calc(0.75rem+(100lvh-100svh))]">
+    // exactly the toolbar's current height (zero once it's collapsed);
+    // only 85% of it is added here (on top of a small fixed base,
+    // smaller than the shared p-6/sm:p-10 the other sides keep) so this
+    // bar rides lower, right at the edge of the toolbar, rather than
+    // clearing its full height and floating above it.
+    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between px-6 pt-6 pb-[calc(0.5rem+(100lvh-100svh)*0.85)] sm:px-10 sm:pt-10 sm:pb-[calc(0.75rem+(100lvh-100svh)*0.85)]">
       {/* top: room title */}
       <div className="flex items-start justify-between">
         <AnimatePresence mode="wait">
