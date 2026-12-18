@@ -9,6 +9,7 @@ import { AnalyserProvider } from "@/lib/audio-context";
 import { useExperience } from "@/lib/store";
 import { CAMERA_BASE_Z, BASE_FOV } from "@/components/scenes/CubeRoom";
 import { DEFAULT_VJ_PARAMS, type VJParams } from "@/lib/vj-params";
+import { nudgeToCollapseMobileChrome } from "@/lib/use-hide-mobile-chrome";
 
 // Recenter gesture thresholds — a manual double-click/double-tap detector
 // rather than the native `dblclick` event. `dblclick` doesn't reliably
@@ -82,6 +83,13 @@ export default function RoomCanvas({
   // smoothly carries the camera back on its own, no new animation needed.
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      // Piggybacks the Safari-chrome-collapse nudge onto the room's own
+      // first real touch -- see nudgeToCollapseMobileChrome's doc
+      // comment for why that's more reliable than the mount/resize-timed
+      // attempts alone. Unconditional (ahead of the cameraLocked check
+      // below) since it has nothing to do with the look-around gesture
+      // itself.
+      nudgeToCollapseMobileChrome();
       if (cameraLocked) return;
       const now = performance.now();
       const last = lastTapRef.current;

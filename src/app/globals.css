@@ -186,20 +186,22 @@ body {
 html.room-mode,
 html.room-mode body {
   height: 100%;
-  /* --room-vh (set by use-hide-mobile-chrome.ts from the VisualViewport
-     API) is the real, currently-visible height, whether or not Safari's
-     toolbar happens to be showing right now -- using it instead of a
-     bare 100dvh is what closes the dark gap that could otherwise show
-     between the room and the toolbar when a plain 100dvh read didn't
-     match the actual visible area. One hair taller than that on top,
-     on purpose: a page that exactly fills the visible area has nothing
-     to scroll into, so Safari has no reason to ever shrink its chrome --
-     this tiny bit of extra height is what that hook's own nudge scrolls
-     into, as a best-effort attempt to get *more* space by collapsing
-     the toolbar (on top of -- not instead of -- always matching
-     whatever space is actually visible). Falls back to 100dvh before
-     the hook's first measurement lands (e.g. the very first paint). */
-  min-height: calc(var(--room-vh, 100dvh) + 1px);
+  /* `lvh` ("large viewport height") is the viewport's size assuming
+     Safari's address bar/toolbar is fully collapsed -- the largest the
+     page ever gets, regardless of whether the toolbar happens to be
+     showing right now. Sizing to that on purpose (rather than `dvh`,
+     which shrinks to fit *above* a visible toolbar) is what lets the
+     room keep rendering edge-to-edge underneath the toolbar instead of
+     stopping short of it: the toolbar is translucent, so the room shows
+     through it exactly like it does on an ordinary scrollable page,
+     instead of leaving a hard edge (or a gap) where the toolbar sits.
+     One hair taller than that on top, on purpose: a page that exactly
+     fills it has nothing to scroll into, so Safari has no reason to
+     ever shrink its chrome -- this tiny bit of extra height is what
+     use-hide-mobile-chrome.ts's nudge scrolls into, as a best-effort
+     attempt to collapse the toolbar entirely so even more of the room
+     is uncovered. */
+  min-height: calc(100lvh + 1px);
   /* overscroll-behavior stops iOS rubber-banding; touch-action stops a
      finger-drag from ever starting a scroll gesture (the one intentional
      scroll — the nudge above — is done in JS). */
