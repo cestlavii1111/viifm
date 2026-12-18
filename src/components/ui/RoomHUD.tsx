@@ -101,13 +101,8 @@ export default function RoomHUD({ room }: { room: Room }) {
   const isIdle = useExperience((s) => s.isIdle);
   const hasMultipleRooms = ROOMS.length > 1;
   const track = TRACKS[trackIndex];
-  const {
-    isFullscreen,
-    isSupported: fullscreenSupported,
-    showAddToHomeScreenHint,
-    toggle: toggleFullscreen,
-  } = useFullscreen();
-  const [showHomeScreenHint, setShowHomeScreenHint] = useState(false);
+  const { isFullscreen, isSupported: fullscreenSupported, toggle: toggleFullscreen } =
+    useFullscreen();
 
   // Desktop: left/right arrow keys step to the previous/next track from
   // anywhere on the page, without needing the pill focused first. Guarded
@@ -202,12 +197,13 @@ export default function RoomHUD({ room }: { room: Room }) {
     // controls still need to stay clear of wherever that toolbar
     // currently sits, or it visually covers them. `100lvh - 100svh` is
     // exactly the toolbar's current height (zero once it's collapsed),
-    // so adding it to the usual bottom padding (in place of the shared
-    // p-6/sm:p-10 shorthand, split out here so just the bottom side can
-    // take the extra amount) keeps this transport bar sitting just above
-    // the toolbar at all times, however tall it currently is, without
-    // touching the room's own full-bleed sizing.
-    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between px-6 pt-6 pb-[calc(1.5rem+(100lvh-100svh))] sm:px-10 sm:pt-10 sm:pb-[calc(2.5rem+(100lvh-100svh))]">
+    // so adding it on top of a small fixed base (smaller than the
+    // shared p-6/sm:p-10 the other sides keep, so this bar sits close
+    // to the toolbar rather than floating well above it) keeps this
+    // transport bar riding just above the toolbar at all times, however
+    // tall it currently is, without touching the room's own full-bleed
+    // sizing.
+    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between px-6 pt-6 pb-[calc(0.5rem+(100lvh-100svh))] sm:px-10 sm:pt-10 sm:pb-[calc(0.75rem+(100lvh-100svh))]">
       {/* top: room title */}
       <div className="flex items-start justify-between">
         <AnimatePresence mode="wait">
@@ -295,49 +291,6 @@ export default function RoomHUD({ room }: { room: Room }) {
             </button>
           )}
 
-          {/* iPhone Safari has no Fullscreen API at all, so it never gets
-              the real toggle above -- rather than the corner just being
-              silently empty there (which reads as "this is missing/
-              broken", not "this isn't available here"), it gets its own
-              small affordance that explains the one real chrome-less
-              option iOS does offer (Add to Home Screen) instead of
-              pretending there's nothing to offer at all. */}
-          {showAddToHomeScreenHint && (
-            <div className="relative">
-              <button
-                onClick={() => setShowHomeScreenHint((v) => !v)}
-                aria-label="How to view this fullscreen"
-                aria-expanded={showHomeScreenHint}
-                className={`pointer-events-auto flex h-8 w-8 shrink-0 items-center justify-center border border-glow/25 text-glow/70 transition-[opacity,color,border-color] hover:border-glow hover:text-glow ${idleFadeClass}`}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="h-3.5 w-3.5"
-                >
-                  <path d="M12 16V4" />
-                  <path d="M7 9l5-5 5 5" />
-                  <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
-                </svg>
-              </button>
-              {showHomeScreenHint && (
-                <div
-                  role="tooltip"
-                  className="pointer-events-auto type-label absolute right-0 top-10 w-60 border border-glow/25 bg-night/95 p-3 text-xs normal-case text-glow/90 backdrop-blur-sm"
-                >
-                  iPhone Safari has no built-in fullscreen for a page like
-                  this one — the closest thing is adding it to your Home
-                  Screen: tap the Share icon, then &ldquo;Add to Home
-                  Screen&rdquo;. Opening it from that icon afterward runs
-                  with no browser bars at all.
-                </div>
-              )}
-            </div>
-          )}
 
           {/* Site-wide nav (Home/Listening Room/Gallery/Contact) — rendered
               inline so it's just one more icon in this row, fading with

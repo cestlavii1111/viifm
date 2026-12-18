@@ -36,19 +36,10 @@ function getFullscreenElement(): Element | null {
  * a page already running that way reports navigator.standalone === true
  * and has nothing left for this toggle to do, so isSupported is false
  * there too.
- *
- * showAddToHomeScreenHint distinguishes *why* isSupported is false: only
- * true for the iPhone Safari case specifically (not yet standalone, and
- * not just some other browser that happens to lack the API) — the one
- * case where there's a real, different "chrome-less" option to point the
- * visitor at instead of a plain fullscreen toggle. A caller with no use
- * for that distinction can ignore it and just check isSupported, same as
- * before.
  */
 export function useFullscreen() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isSupported, setIsSupported] = useState(false);
-  const [showAddToHomeScreenHint, setShowAddToHomeScreenHint] = useState(false);
 
   useEffect(() => {
     const doc = document as WebkitDocument;
@@ -60,14 +51,6 @@ export function useFullscreen() {
       document.fullscreenEnabled ?? doc.webkitFullscreenEnabled
     );
     setIsSupported(!alreadyStandalone && fullscreenApiAvailable);
-    // In practice, the only mainstream case that reaches here (no
-    // Fullscreen API at all, not already standalone) is iPhone Safari --
-    // iPadOS supports the webkit-prefixed API, so a real iPad already
-    // got a real toggle above via fullscreenApiAvailable. Still checked
-    // explicitly rather than assumed, so some other unsupported browser
-    // doesn't get pointed at iOS-specific instructions.
-    const isIPhone = /iPhone/.test(navigator.userAgent);
-    setShowAddToHomeScreenHint(!alreadyStandalone && !fullscreenApiAvailable && isIPhone);
 
     const onChange = () => setIsFullscreen(getFullscreenElement() !== null);
     onChange();
@@ -91,5 +74,5 @@ export function useFullscreen() {
     else el.webkitRequestFullscreen?.();
   }, []);
 
-  return { isFullscreen, isSupported, showAddToHomeScreenHint, toggle };
+  return { isFullscreen, isSupported, toggle };
 }
