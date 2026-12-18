@@ -141,6 +141,14 @@ export default function Experience({
       className={`relative h-dvh w-full overflow-hidden bg-night text-glow ${
         hasEntered && cursorHidden ? "cursor-none" : ""
       }`}
+      // Overrides the h-dvh class above with the real, JS-measured
+      // viewport height (see use-hide-mobile-chrome.ts) once it's
+      // available -- this is what keeps the room itself filling the
+      // screen with no dark gap above Safari's toolbar, rather than
+      // relying on a bare 100dvh read that doesn't always match the
+      // actual visible area. Falls back to the same 100dvh the class
+      // already provides before that first measurement lands.
+      style={{ height: "var(--room-vh, 100dvh)" }}
     >
 
       <AnimatePresence mode="wait">

@@ -186,13 +186,20 @@ body {
 html.room-mode,
 html.room-mode body {
   height: 100%;
-  /* One hair taller than the visible viewport on purpose — see
-     use-hide-mobile-chrome.ts. Mobile Safari's own address bar/toolbar
-     only ever collapses in response to an actual scroll gesture on the
-     page; a page that exactly fills 100dvh has nothing to scroll into,
-     so Safari has no reason to ever shrink its chrome. This tiny bit of
-     extra height is what that hook scrolls into to nudge the chrome away. */
-  min-height: calc(100dvh + 1px);
+  /* --room-vh (set by use-hide-mobile-chrome.ts from the VisualViewport
+     API) is the real, currently-visible height, whether or not Safari's
+     toolbar happens to be showing right now -- using it instead of a
+     bare 100dvh is what closes the dark gap that could otherwise show
+     between the room and the toolbar when a plain 100dvh read didn't
+     match the actual visible area. One hair taller than that on top,
+     on purpose: a page that exactly fills the visible area has nothing
+     to scroll into, so Safari has no reason to ever shrink its chrome --
+     this tiny bit of extra height is what that hook's own nudge scrolls
+     into, as a best-effort attempt to get *more* space by collapsing
+     the toolbar (on top of -- not instead of -- always matching
+     whatever space is actually visible). Falls back to 100dvh before
+     the hook's first measurement lands (e.g. the very first paint). */
+  min-height: calc(var(--room-vh, 100dvh) + 1px);
   /* overscroll-behavior stops iOS rubber-banding; touch-action stops a
      finger-drag from ever starting a scroll gesture (the one intentional
      scroll — the nudge above — is done in JS). */

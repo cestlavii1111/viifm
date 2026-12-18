@@ -31,12 +31,41 @@ export function useHideMobileChrome() {
     window.addEventListener("resize", nudge);
     window.addEventListener("pageshow", nudge);
 
+    // The nudge above is a best-effort attempt to get Safari to actually
+    // collapse its chrome -- it doesn't always take (seen in the wild:
+    // the toolbar stays put and a dark gap shows above it, between the
+    // room and the toolbar, where 100dvh's reported height didn't match
+    // the real, currently-visible viewport). Rather than depend on the
+    // nudge succeeding, this independently measures the *actual* visible
+    // height via the VisualViewport API -- which reflects the real
+    // on-screen space whether or not the toolbar is currently showing --
+    // and exposes it as a CSS variable that globals.css and the room's
+    // own <main> use instead of a bare `100dvh`/`h-dvh`. So regardless of
+    // whether the toolbar collapses, the room always exactly fills
+    // whatever space actually is visible, with nothing left to show a
+    // gap in.
+    const vv = window.visualViewport;
+    const setMeasuredHeight = () => {
+      const h = vv?.height ?? window.innerHeight;
+      document.documentElement.style.setProperty("--room-vh", `${h}px`);
+    };
+    setMeasuredHeight();
+    vv?.addEventListener("resize", setMeasuredHeight);
+    vv?.addEventListener("scroll", setMeasuredHeight);
+    window.addEventListener("orientationchange", setMeasuredHeight);
+    window.addEventListener("pageshow", setMeasuredHeight);
+
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(timer);
       window.removeEventListener("orientationchange", nudge);
       window.removeEventListener("resize", nudge);
       window.removeEventListener("pageshow", nudge);
+      vv?.removeEventListener("resize", setMeasuredHeight);
+      vv?.removeEventListener("scroll", setMeasuredHeight);
+      window.removeEventListener("orientationchange", setMeasuredHeight);
+      window.removeEventListener("pageshow", setMeasuredHeight);
+      document.documentElement.style.removeProperty("--room-vh");
     };
   }, []);
 }
